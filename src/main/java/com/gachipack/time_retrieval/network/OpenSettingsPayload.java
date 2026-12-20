@@ -9,8 +9,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 public record OpenSettingsPayload(
-        int nMinutes,
-        int mMinutes,
+        double initialBudgetMinutes,
+        double shiftMinutes,
         int voteSeconds,
         int vaultSlots,
         String vaultScope,
@@ -26,8 +26,8 @@ public record OpenSettingsPayload(
 
     public static final StreamCodec<FriendlyByteBuf, OpenSettingsPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                buf.writeVarInt(p.nMinutes);
-                buf.writeVarInt(p.mMinutes);
+                buf.writeDouble(p.initialBudgetMinutes);
+                buf.writeDouble(p.shiftMinutes);
                 buf.writeVarInt(p.voteSeconds);
                 buf.writeVarInt(p.vaultSlots);
                 buf.writeUtf(p.vaultScope);
@@ -39,8 +39,8 @@ public record OpenSettingsPayload(
                 buf.writeBoolean(p.isSingleServer);
             },
             buf -> new OpenSettingsPayload(
-                    buf.readVarInt(),
-                    buf.readVarInt(),
+                    buf.readDouble(),
+                    buf.readDouble(),
                     buf.readVarInt(),
                     buf.readVarInt(),
                     buf.readUtf(),

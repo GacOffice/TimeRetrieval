@@ -89,13 +89,13 @@ public final class ModCommands {
                         .requires(src -> src.hasPermission(2))
                         .executes(ctx -> {
                             var lobby = controller.sharedState().readLobbyState();
-                            return controller.startRun(ctx.getSource().getServer(), lobby.nMinutes, lobby.mMinutes) ? 1 : 0;
+                            return controller.startRun(ctx.getSource().getServer(), lobby.initialBudgetMinutes, lobby.shiftMinutes) ? 1 : 0;
                         })
-                        .then(Commands.argument("nMinutes", IntegerArgumentType.integer(1))
-                                .then(Commands.argument("mMinutes", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("initialBudgetMinutes", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("shiftMinutes", IntegerArgumentType.integer(1))
                                         .executes(ctx -> {
-                                            int n = IntegerArgumentType.getInteger(ctx, "nMinutes");
-                                            int m = IntegerArgumentType.getInteger(ctx, "mMinutes");
+                                            int n = IntegerArgumentType.getInteger(ctx, "initialBudgetMinutes");
+                                            int m = IntegerArgumentType.getInteger(ctx, "shiftMinutes");
                                             return controller.startRun(ctx.getSource().getServer(), n, m) ? 1 : 0;
                                         }))))
                 .then(Commands.literal("pause")

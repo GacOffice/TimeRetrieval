@@ -53,8 +53,8 @@ public final class ModNetwork {
 
         int activeCount = game.activePlayers != null ? game.activePlayers.size() : 0;
         OpenSettingsPayload payload = new OpenSettingsPayload(
-                lobby.nMinutes,
-                lobby.mMinutes,
+                lobby.initialBudgetMinutes,
+                lobby.shiftMinutes,
                 lobby.voteSeconds,
                 lobby.vaultSlots,
                 lobby.vaultScope.name(),
@@ -73,8 +73,8 @@ public final class ModNetwork {
             if (ctx.player() instanceof ServerPlayer serverPlayer) {
                 TimeRetrival.controller().applyLobbySettings(
                         serverPlayer,
-                        payload.nMinutes(),
-                        payload.mMinutes(),
+                        payload.initialBudgetMinutes(),
+                        payload.shiftMinutes(),
                         payload.voteSeconds(),
                         payload.vaultSlots(),
                         payload.scopeEnum()

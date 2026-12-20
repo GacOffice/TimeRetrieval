@@ -6,23 +6,54 @@ import com.gachipack.time_retrieval.network.UpdateSettingsPayload;
 import com.gachipack.time_retrieval.sync.VaultScope;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+
 public class LobbySettingsScreen extends Screen {
     private final OpenSettingsPayload initial;
-    private int nMinutes;
-    private int mMinutes;
+    private double initialBudgetMinutes;
+    private double shiftMinutes;
     private int voteSeconds;
     private int vaultSlots;
     private VaultScope vaultScope;
 
+    private static final int INPUT_WIDTH = 80;
+    private static final int GAP = 12;
+    private static final int ROW_HEIGHT = 26;
+    private static final int TOTAL_CONTENT_HEIGHT = 184;
+
+    private int panelLeft;
+    private int panelWidth;
+    private int inputX;
+    private int top;
+
+    private void computeLayout() {
+        int maxLabelWidth = Math.max(
+                Math.max(
+                        this.font.width(Component.translatable("screen.time_retrieval.label_n", this.initialBudgetMinutes)),
+                        this.font.width(Component.translatable("screen.time_retrieval.label_m", this.shiftMinutes))
+                ),
+                Math.max(
+                        this.font.width(Component.translatable("screen.time_retrieval.label_vote", this.voteSeconds)),
+                        this.font.width(Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots))
+                )
+        );
+
+        int desiredWidth = Math.max(220, maxLabelWidth + GAP + INPUT_WIDTH);
+        this.panelWidth = Math.min(desiredWidth, this.width - 32);
+        this.panelLeft = (this.width - this.panelWidth) / 2;
+        this.inputX = this.panelLeft + this.panelWidth - INPUT_WIDTH;
+        this.top = Math.max(24, (this.height - TOTAL_CONTENT_HEIGHT) / 2);
+    }
+
     public LobbySettingsScreen(OpenSettingsPayload payload) {
         super(Component.translatable("screen.time_retrieval.lobby_settings"));
         this.initial = payload;
-        this.nMinutes = payload.nMinutes();
-        this.mMinutes = payload.mMinutes();
+        this.initialBudgetMinutes = payload.initialBudgetMinutes();
+        this.shiftMinutes = payload.shiftMinutes();
         this.voteSeconds = payload.voteSeconds();
         this.vaultSlots = payload.vaultSlots();
         this.vaultScope = payload.scopeEnum();
@@ -30,50 +61,48 @@ public class LobbySettingsScreen extends Screen {
 
     @Override
     protected void init() {
+        computeLayout();
+
         int cx = this.width / 2;
-        int top = Math.max(24, this.height / 2 - 96);
+        int halfBtn = (this.panelWidth - 4) / 2;
 
-        // N minutes row
-        addStepperRow(cx, top, -5, 5, () -> this.nMinutes, v -> this.nMinutes = Math.max(1, v));
-        // M minutes row
-        addStepperRow(cx, top + 26, -1, 1, () -> this.mMinutes, v -> this.mMinutes = Math.max(1, v));
-        // Vote seconds row
-        addStepperRow(cx, top + 52, -30, 30, () -> this.voteSeconds, v -> this.voteSeconds = Math.max(10, v));
-        // Vault slots row
-        addStepperRow(cx, top + 78, -1, 1, () -> this.vaultSlots, v -> this.vaultSlots = Math.max(1, Math.min(this.initial.maxVaultSlots(), v)));
+        addNumberRow(this.inputX, this.top, true, this.initialBudgetMinutes, v -> this.initialBudgetMinutes = Math.max(0.1, v));
+        addNumberRow(this.inputX, this.top + ROW_HEIGHT, true, this.shiftMinutes, v -> this.shiftMinutes = Math.max(0.1, v));
+        addNumberRow(this.inputX, this.top + ROW_HEIGHT * 2, false, this.voteSeconds, v -> this.voteSeconds = Math.max(10, (int) Math.round(v)));
+        addNumberRow(this.inputX, this.top + ROW_HEIGHT * 3, false, this.vaultSlots, v -> this.vaultSlots = Math.max(1, Math.min(this.initial.maxVaultSlots(), (int) Math.round(v))));
 
-        // Vault scope toggle
+        // Vault scope toggle (full panel width)
         this.addRenderableWidget(Button.builder(
                 Component.translatable("screen.time_retrieval.vault_scope", this.vaultScope.name()),
                 btn -> {
                     this.vaultScope = (this.vaultScope == VaultScope.PER_PLAYER) ? VaultScope.SHARED : VaultScope.PER_PLAYER;
                     btn.setMessage(Component.translatable("screen.time_retrieval.vault_scope", this.vaultScope.name()));
                 }
-        ).bounds(cx - 100, top + 106, 200, 20).build());
+        ).bounds(this.panelLeft, this.top + 106, this.panelWidth, 20).build());
 
-        // Save settings
+        // Save settings (left half)
         this.addRenderableWidget(Button.builder(
                 Component.translatable("screen.time_retrieval.save_settings"),
                 btn -> {
                     PacketDistributor.sendToServer(new UpdateSettingsPayload(
-                            this.nMinutes, this.mMinutes, this.voteSeconds, this.vaultSlots, this.vaultScope.name()
+                            this.initialBudgetMinutes, this.shiftMinutes, this.voteSeconds, this.vaultSlots, this.vaultScope.name()
                     ));
                     this.onClose();
                 }
-        ).bounds(cx - 100, top + 132, 98, 20).build());
+        ).bounds(this.panelLeft, this.top + 132, halfBtn, 20).build());
 
-        // Enter Game button
+        // Enter Game (right half)
         Button joinBtn = Button.builder(
                 Component.translatable("screen.time_retrieval.join_game"),
                 btn -> {
                     PacketDistributor.sendToServer(new LobbyActionPayload(LobbyActionPayload.Action.JOIN_GAME));
                     this.onClose();
                 }
-        ).bounds(cx + 2, top + 132, 98, 20).build();
+        ).bounds(this.panelLeft + halfBtn + 4, this.top + 132, this.panelWidth - halfBtn - 4, 20).build();
         joinBtn.active = !this.initial.isSingleServer();
         this.addRenderableWidget(joinBtn);
 
-        // Restart Game World button
+        // Restart Game World (full panel width)
         boolean canRestartNormally = this.initial.activePlayersCount() == 0;
         boolean canRestart = canRestartNormally || this.initial.canForceRestart();
         Component restartLabel = (!canRestartNormally && this.initial.canForceRestart())
@@ -89,21 +118,40 @@ public class LobbySettingsScreen extends Screen {
                     PacketDistributor.sendToServer(new LobbyActionPayload(action));
                     this.onClose();
                 }
-        ).bounds(cx - 100, top + 158, 200, 20).build();
+        ).bounds(this.panelLeft, this.top + 158, this.panelWidth, 20).build();
         restartBtn.active = canRestart;
         this.addRenderableWidget(restartBtn);
     }
 
-    private void addStepperRow(int cx, int y, int dec, int inc, java.util.function.IntSupplier getter, java.util.function.IntConsumer setter) {
-        this.addRenderableWidget(Button.builder(
-                Component.literal(String.valueOf(dec)),
-                btn -> setter.accept(getter.getAsInt() + dec)
-        ).bounds(cx + 20, y, 36, 20).build());
+    private void addNumberRow(
+            int x,
+            int y,
+            boolean allowDecimal,
+            double initialValue,
+            java.util.function.DoubleConsumer setter
+    ) {
+        EditBox box = new EditBox(this.font, x, y, INPUT_WIDTH, 20, Component.empty());
+        String initialText = (allowDecimal && initialValue % 1.0 != 0.0)
+                ? String.valueOf(initialValue)
+                : String.valueOf((long) Math.round(initialValue));
+        box.setValue(initialText);
 
-        this.addRenderableWidget(Button.builder(
-                Component.literal("+" + inc),
-                btn -> setter.accept(getter.getAsInt() + inc)
-        ).bounds(cx + 62, y, 38, 20).build());
+        String pattern = allowDecimal ? "^\\d*(\\.\\d*)?$" : "^\\d*$";
+        box.setFilter(text -> text.matches(pattern));
+        box.setResponder(text -> {
+            if (text.isEmpty() || text.equals(".")) {
+                return;
+            }
+            try {
+                double parsed = Double.parseDouble(text);
+                if (Double.isFinite(parsed)) {
+                    setter.accept(parsed);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        });
+
+        this.addRenderableWidget(box);
     }
 
     @Override
@@ -112,18 +160,16 @@ public class LobbySettingsScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
 
         int cx = this.width / 2;
-        int top = Math.max(24, this.height / 2 - 96);
-
-        graphics.drawCenteredString(this.font, this.title, cx, top - 16, 0xFFFFFF);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_n", this.nMinutes), cx - 100, top + 6, 0xFFE0E0E0);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_m", this.mMinutes), cx - 100, top + 32, 0xFFE0E0E0);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_vote", this.voteSeconds), cx - 100, top + 58, 0xFFE0E0E0);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots), cx - 100, top + 84, 0xFFE0E0E0);
+        graphics.drawCenteredString(this.font, this.title, cx, this.top - 16, 0xFFFFFF);
+        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_n", this.initialBudgetMinutes), this.panelLeft, this.top + 6, 0xFFE0E0E0);
+        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_m", this.shiftMinutes), this.panelLeft, this.top + 32, 0xFFE0E0E0);
+        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_vote", this.voteSeconds), this.panelLeft, this.top + 58, 0xFFE0E0E0);
+        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots), this.panelLeft, this.top + 84, 0xFFE0E0E0);
 
         String statusText = this.initial.settingsUnlocked()
                 ? "Unlocked for everyone"
                 : "Admin only (until 1st restart)";
-        graphics.drawCenteredString(this.font, Component.literal(statusText), cx, top + 184, 0xAAAAAA);
+        graphics.drawCenteredString(this.font, Component.literal(statusText), cx, this.top + 184, 0xAAAAAA);
     }
 
     @Override

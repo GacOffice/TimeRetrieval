@@ -33,8 +33,8 @@ public final class TimeLoopWorldData extends SavedData {
 
     public LoopPhase phase = LoopPhase.IDLE;
     public boolean paused = false;
-    public int totalMinutesN = 60;
-    public int shiftMinutesM = 10;
+    public double initialBudgetMinutes = 60;
+    public double shiftMinutes = 10;
     public int voteSeconds = 180;
     public int vaultSlots = 1;
     public VaultScope vaultScope = VaultScope.PER_PLAYER;
@@ -139,8 +139,8 @@ public final class TimeLoopWorldData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putString("Phase", this.phase.name());
         tag.putBoolean("Paused", this.paused);
-        tag.putInt("TotalMinutesN", this.totalMinutesN);
-        tag.putInt("ShiftMinutesM", this.shiftMinutesM);
+        tag.putDouble("initialBudgetMinutes", this.initialBudgetMinutes);
+        tag.putDouble("shiftMinutes", this.shiftMinutes);
         tag.putInt("VoteSeconds", this.voteSeconds);
         tag.putInt("VaultSlots", this.vaultSlots);
         tag.putString("VaultScope", this.vaultScope.name());
@@ -190,8 +190,8 @@ public final class TimeLoopWorldData extends SavedData {
             data.phase = LoopPhase.IDLE;
         }
         data.paused = tag.getBoolean("Paused");
-        data.totalMinutesN = Math.max(1, tag.contains("TotalMinutesN") ? tag.getInt("TotalMinutesN") : 60);
-        data.shiftMinutesM = Math.max(1, tag.contains("ShiftMinutesM") ? tag.getInt("ShiftMinutesM") : 10);
+        data.initialBudgetMinutes = Math.max(1, tag.contains("initialBudgetMinutes") ? tag.getInt("initialBudgetMinutes") : 60);
+        data.shiftMinutes = Math.max(1, tag.contains("shiftMinutes") ? tag.getInt("shiftMinutes") : 10);
         data.voteSeconds = Math.max(10, tag.contains("VoteSeconds") ? tag.getInt("VoteSeconds") : 180);
         data.vaultSlots = Math.max(1, tag.contains("VaultSlots") ? tag.getInt("VaultSlots") : 1);
         data.vaultScope = VaultScope.fromName(tag.getString("VaultScope"));

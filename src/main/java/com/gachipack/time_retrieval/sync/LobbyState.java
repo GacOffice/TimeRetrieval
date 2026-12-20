@@ -5,8 +5,8 @@ package com.gachipack.time_retrieval.sync;
  * Read by the GAME server.
  */
 public class LobbyState {
-    public int nMinutes = 60;
-    public int mMinutes = 10;
+    public double initialBudgetMinutes = 60;
+    public double shiftMinutes = 10;
     public int voteSeconds = 180;
     public int vaultSlots = 1;
     public VaultScope vaultScope = VaultScope.PER_PLAYER;
@@ -18,8 +18,8 @@ public class LobbyState {
 
     public LobbyState copy() {
         LobbyState c = new LobbyState();
-        c.nMinutes = this.nMinutes;
-        c.mMinutes = this.mMinutes;
+        c.initialBudgetMinutes = this.initialBudgetMinutes;
+        c.shiftMinutes = this.shiftMinutes;
         c.voteSeconds = this.voteSeconds;
         c.vaultSlots = this.vaultSlots;
         c.vaultScope = this.vaultScope != null ? this.vaultScope : VaultScope.PER_PLAYER;
@@ -32,8 +32,8 @@ public class LobbyState {
     }
 
     public void sanitize(int maxVaultSlots) {
-        if (nMinutes < 1) nMinutes = 60;
-        if (mMinutes < 1) mMinutes = 10;
+        if (initialBudgetMinutes < 0.001) initialBudgetMinutes = 60;
+        if (shiftMinutes < 0.001) shiftMinutes = 10;
         if (voteSeconds < 10) voteSeconds = 180;
         if (vaultSlots < 1) vaultSlots = 1;
         if (vaultSlots > maxVaultSlots) vaultSlots = maxVaultSlots;

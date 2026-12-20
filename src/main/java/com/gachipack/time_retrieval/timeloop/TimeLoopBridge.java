@@ -46,9 +46,6 @@ public final class TimeLoopBridge {
 
     private CommandOutcome run(MinecraftServer server, String command, boolean notifyAdminsOnFailure) {
         List<String> messages = new ArrayList<>();
-        boolean[] callbackInvoked = { false };
-        boolean[] callbackSuccess = { false };
-        int[] callbackResult = { 0 };
 
         CommandSource captureSource = new CommandSource() {
             @Override
@@ -72,19 +69,15 @@ public final class TimeLoopBridge {
             }
         };
 
-        CommandResultCallback callback = (success, result) -> {
-            callbackInvoked[0] = true;
-            callbackSuccess[0] = success;
-            callbackResult[0] = result;
-        };
+        String cleanCommand = command.startsWith("/") ? command.substring(1) : command;
 
         CommandSourceStack source = server.createCommandSourceStack()
                 .withPermission(4)
-                .withSource(captureSource)
-                .withCallback(callback);
+                .withSource(captureSource);
 
+        int result;
         try {
-            server.getCommands().performPrefixedCommand(source, command);
+            result = server.getCommands().getDispatcher().execute(cleanCommand, source);
         } catch (Exception ex) {
             String msg = "Exception executing '/" + command + "': " + ex.getMessage();
             LOGGER.error(msg, ex);
@@ -95,16 +88,11 @@ public final class TimeLoopBridge {
             return new CommandOutcome(false, 0, messages);
         }
 
-        // Confirmed from salolib TimeLoopCommand: save/rewind/clear return 1 on success, 0 on failure;
-        // status returns 1 when active, 0 when inactive.
-        boolean ok = callbackInvoked[0] && callbackSuccess[0] && callbackResult[0] > 0;
-        CommandOutcome outcome = new CommandOutcome(ok, callbackResult[0], messages);
+        boolean ok = result > 0;
+        CommandOutcome outcome = new CommandOutcome(ok, result, messages);
 
         if (!ok) {
-            String reason = !callbackInvoked[0]
-                    ? "callback was not invoked (unknown command or salolib not loaded)"
-                    : "success=" + callbackSuccess[0] + ", result=" + callbackResult[0]
-                    + ", output=" + outcome.summary();
+            String reason = "result=" + result + ", output=" + outcome.summary();
             if (notifyAdminsOnFailure) {
                 String msg = "Failed '/" + command + "': " + reason;
                 LOGGER.error(msg);

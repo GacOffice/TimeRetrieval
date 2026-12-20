@@ -45,11 +45,11 @@ public final class Config {
 
     public static final ModConfigSpec.IntValue DEFAULT_N_MINUTES = BUILDER
             .comment("Default loop duration N in minutes.")
-            .defineInRange("defaultNMinutes", 60, 1, 1440);
+            .defineInRange("defaultinitialBudgetMinutes", 60, 1, 1440);
 
     public static final ModConfigSpec.IntValue DEFAULT_M_MINUTES = BUILDER
             .comment("Default post-rewind save shift M in minutes.")
-            .defineInRange("defaultMMinutes", 10, 1, 1440);
+            .defineInRange("defaultshiftMinutes", 10, 1, 1440);
 
     public static final ModConfigSpec.IntValue DEFAULT_VOTE_SECONDS = BUILDER
             .comment("Default duration of the post-victory restart majority vote in seconds.")

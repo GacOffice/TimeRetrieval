@@ -1,0 +1,12 @@
+{
+  "initialBudgetMinutes": 0.1,
+  "shiftMinutes": 0.1,
+  "voteSeconds": 180,
+  "vaultSlots": 1,
+  "vaultScope": "PER_PLAYER",
+  "settingsUnlocked": true,
+  "restartRequestId": 0,
+  "restartForce": false,
+  "configRevision": 6,
+  "updatedAtEpochMs": 1797803080331
+}

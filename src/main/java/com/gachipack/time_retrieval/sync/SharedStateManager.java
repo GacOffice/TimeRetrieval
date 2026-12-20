@@ -32,8 +32,8 @@ public final class SharedStateManager {
 
     public LobbyState defaultLobbyState() {
         LobbyState state = new LobbyState();
-        state.nMinutes = Config.DEFAULT_N_MINUTES.get();
-        state.mMinutes = Config.DEFAULT_M_MINUTES.get();
+        state.initialBudgetMinutes = Config.DEFAULT_N_MINUTES.get();
+        state.shiftMinutes = Config.DEFAULT_M_MINUTES.get();
         state.voteSeconds = Config.DEFAULT_VOTE_SECONDS.get();
         state.vaultSlots = Config.DEFAULT_VAULT_SLOTS.get();
         state.vaultScope = Config.DEFAULT_VAULT_SCOPE.get();
