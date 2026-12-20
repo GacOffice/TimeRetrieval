@@ -1,6 +1,6 @@
-package com.gachipack.time_retrieval.level;
+package com.gachipack.time_retrieval.archive.level;
 
-import com.gachipack.time_retrieval.zone.TimeZone;
+import com.gachipack.time_retrieval.archive.zone.TimeZone;
 
 import net.minecraft.core.BlockPos;
 

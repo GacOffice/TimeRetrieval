@@ -1,4 +1,4 @@
-package com.gachipack.time_retrieval.zone;
+package com.gachipack.time_retrieval.archive.zone;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;

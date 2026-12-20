@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "time_retrieval:block/door_part" },
+    "facing=south": { "model": "time_retrieval:block/door_part", "y": 180 },
+    "facing=west": { "model": "time_retrieval:block/door_part", "y": 270 },
+    "facing=east": { "model": "time_retrieval:block/door_part", "y": 90 }
+  }
+}

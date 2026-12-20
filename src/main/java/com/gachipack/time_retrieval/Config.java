@@ -1,42 +1,94 @@
 package com.gachipack.time_retrieval;
 
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.config.ModConfigEvent;
+import com.gachipack.time_retrieval.sync.ServerRole;
+import com.gachipack.time_retrieval.sync.VaultScope;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-// An example config class. This is not required, but it's a good idea to have one to keep your config organized.
-// Demonstrates how to use Neo's config APIs
-public class Config {
+public final class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-    public static final ModConfigSpec.BooleanValue LOG_DIRT_BLOCK = BUILDER
-            .comment("Whether to log the dirt block on common setup")
-            .define("logDirtBlock", true);
+    public static final ModConfigSpec.EnumValue<ServerRole> SERVER_ROLE = BUILDER
+            .comment("Server role: LOBBY, GAME, or SINGLE_SERVER (for local testing on one server).")
+            .defineEnum("serverRole", ServerRole.SINGLE_SERVER);
 
-    public static final ModConfigSpec.IntValue MAGIC_NUMBER = BUILDER
-            .comment("A magic number")
-            .defineInRange("magicNumber", 42, 0, Integer.MAX_VALUE);
+    public static final ModConfigSpec.ConfigValue<String> LOBBY_HOST = BUILDER
+            .comment("Hostname or IP used by ClientboundTransferPacket when transferring players to LOBBY.")
+            .define("lobbyHost", "127.0.0.1");
 
-    public static final ModConfigSpec.ConfigValue<String> MAGIC_NUMBER_INTRODUCTION = BUILDER
-            .comment("What you want the introduction message to be for the magic number")
-            .define("magicNumberIntroduction", "The magic number is... ");
+    public static final ModConfigSpec.IntValue LOBBY_PORT = BUILDER
+            .comment("Port used by ClientboundTransferPacket when transferring players to LOBBY.")
+            .defineInRange("lobbyPort", 25565, 1, 65535);
 
-    // a list of strings that are treated as resource locations for items
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> ITEM_STRINGS = BUILDER
-            .comment("A list of items to log on common setup.")
-            .defineListAllowEmpty("items", List.of("minecraft:iron_ingot"), () -> "", Config::validateItemName);
+    public static final ModConfigSpec.ConfigValue<String> GAME_HOST = BUILDER
+            .comment("Hostname or IP used by ClientboundTransferPacket when transferring players to GAME.")
+            .define("gameHost", "127.0.0.1");
+
+    public static final ModConfigSpec.IntValue GAME_PORT = BUILDER
+            .comment("Port used by ClientboundTransferPacket when transferring players to GAME.")
+            .defineInRange("gamePort", 25566, 1, 65535);
+
+    public static final ModConfigSpec.ConfigValue<String> SHARED_DIR = BUILDER
+            .comment("Directory containing the two single-writer state files (lobby_state.json and game_state.json).")
+            .define("sharedDir", "../shared");
+
+    public static final ModConfigSpec.ConfigValue<String> LOBBY_STATE_FILE = BUILDER
+            .comment("Filename inside sharedDir written exclusively by LOBBY (and read by GAME).")
+            .define("lobbyStateFile", "lobby_state.json");
+
+    public static final ModConfigSpec.ConfigValue<String> GAME_STATE_FILE = BUILDER
+            .comment("Filename inside sharedDir written exclusively by GAME (and read by LOBBY).")
+            .define("gameStateFile", "game_state.json");
+
+    public static final ModConfigSpec.ConfigValue<String> REGENERATE_FLAG_FILE = BUILDER
+            .comment("Marker file created in the server working directory before shutdown so start.bat/start.sh regenerates the world.")
+            .define("regenerateFlagFile", "regenerate_world.flag");
+
+    public static final ModConfigSpec.IntValue DEFAULT_N_MINUTES = BUILDER
+            .comment("Default loop duration N in minutes.")
+            .defineInRange("defaultNMinutes", 60, 1, 1440);
+
+    public static final ModConfigSpec.IntValue DEFAULT_M_MINUTES = BUILDER
+            .comment("Default post-rewind save shift M in minutes.")
+            .defineInRange("defaultMMinutes", 10, 1, 1440);
+
+    public static final ModConfigSpec.IntValue DEFAULT_VOTE_SECONDS = BUILDER
+            .comment("Default duration of the post-victory restart majority vote in seconds.")
+            .defineInRange("defaultVoteSeconds", 180, 10, 3600);
+
+    public static final ModConfigSpec.IntValue DEFAULT_VAULT_SLOTS = BUILDER
+            .comment("Default number of persistent vault slots.")
+            .defineInRange("defaultVaultSlots", 1, 1, 9);
+
+    public static final ModConfigSpec.IntValue MAX_VAULT_SLOTS = BUILDER
+            .comment("Maximum number of persistent vault slots configurable from the lobby.")
+            .defineInRange("maxVaultSlots", 9, 1, 27);
+
+    public static final ModConfigSpec.EnumValue<VaultScope> DEFAULT_VAULT_SCOPE = BUILDER
+            .comment("Default vault scope: PER_PLAYER or SHARED.")
+            .defineEnum("defaultVaultScope", VaultScope.PER_PLAYER);
+
+    public static final ModConfigSpec.IntValue GAME_OVER_DELAY_SECONDS = BUILDER
+            .comment("Seconds to wait after showing GAME OVER title before transferring players to lobby and restarting.")
+            .defineInRange("gameOverDelaySeconds", 10, 0, 120);
+
+    public static final ModConfigSpec.IntValue TRANSFER_WAIT_TIMEOUT_SECONDS = BUILDER
+            .comment("Maximum seconds to wait for players to disconnect after sending ClientboundTransferPacket before halting the server.")
+            .defineInRange("transferWaitTimeoutSeconds", 10, 1, 60);
+
+    public static final ModConfigSpec.ConfigValue<String> CHRISTMAS_TREE_TEMPLATE = BUILDER
+            .comment("Structure template ResourceLocation to place on victory (falls back to huge procedural tree if absent).")
+            .define("christmasTreeTemplate", "time_retrieval:christmas_tree");
+
+    public static final ModConfigSpec.BooleanValue CHECK_STATUS_BEFORE_REWIND = BUILDER
+            .comment("Whether to run '/timeloop status' before '/timeloop rewind' to detect an externally cleared checkpoint gracefully.")
+            .define("checkStatusBeforeRewind", true);
+
+    public static final ModConfigSpec.ConfigValue<String> SINGLE_SERVER_LOBBY_DIM = BUILDER
+            .comment("Dimension ID used as lobby in SINGLE_SERVER testing mode (or same dimension if missing).")
+            .define("singleServerLobbyDimension", "minecraft:overworld");
 
     static final ModConfigSpec SPEC = BUILDER.build();
 
-    private static boolean validateItemName(final Object obj) {
-        return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemName));
+    private Config() {
     }
 }
