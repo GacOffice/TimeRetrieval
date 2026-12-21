@@ -24,9 +24,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.STAR_KEY.get());
                         output.accept(ModItems.GRINCH_VICTORY_KEY.get());
                     })
-                    .build()
-    );
+                    .build());
 
-    private ModCreativeTabs() {
-    }
+    private ModCreativeTabs() {}
 }

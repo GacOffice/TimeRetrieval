@@ -6,6 +6,7 @@ import com.gachipack.time_retrieval.entity.NpcRole;
 import com.gachipack.time_retrieval.registry.ModEntities;
 import com.gachipack.time_retrieval.sync.GameState;
 import com.gachipack.time_retrieval.sync.LobbyState;
+import com.gachipack.time_retrieval.sync.LoopLimits;
 import com.gachipack.time_retrieval.sync.ServerRole;
 import com.gachipack.time_retrieval.sync.SharedStateManager;
 import com.gachipack.time_retrieval.sync.VaultScope;
@@ -17,15 +18,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -40,10 +38,7 @@ public final class TimeLoopController {
     private final TimeLoopBridge bridge = new TimeLoopBridge();
     private final SharedStateManager sharedState = new SharedStateManager();
     private final ServerBossEvent bossBar = new ServerBossEvent(
-            Component.literal("Time Loop"),
-            BossEvent.BossBarColor.GREEN,
-            BossEvent.BossBarOverlay.PROGRESS
-    );
+            Component.literal("Time Loop"), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
 
     private int tickCounter = 0;
 
@@ -98,7 +93,13 @@ public final class TimeLoopController {
         // Auto-start the loop when players first enter the GAME world while IDLE
         if (data.phase == LoopPhase.IDLE) {
             LobbyState lobby = this.sharedState.readLobbyState();
-            startRun(server, lobby.initialBudgetMinutes, lobby.shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
+            startRun(
+                    server,
+                    lobby.initialBudgetMinutes,
+                    lobby.shiftMinutes,
+                    lobby.voteSeconds,
+                    lobby.vaultSlots,
+                    lobby.vaultScope);
         } else {
             pushGameState(data);
             updateBossBar(server, data);
@@ -148,16 +149,22 @@ public final class TimeLoopController {
         return lobby.settingsUnlocked || player.hasPermissions(2);
     }
 
-    public boolean applyLobbySettings(ServerPlayer player, double initialBudgetMinutes, double shiftMinutes, int voteSeconds, int vaultSlots, VaultScope vaultScope) {
+    public boolean applyLobbySettings(
+            ServerPlayer player,
+            double initialBudgetMinutes,
+            double shiftMinutes,
+            int voteSeconds,
+            int vaultSlots,
+            VaultScope vaultScope) {
         if (!canEditLobbySettings(player)) {
             player.sendSystemMessage(Component.translatable("message.time_retrieval.settings_locked_admin_only"));
             return false;
         }
         LobbyState lobby = this.sharedState.readLobbyState();
-        lobby.initialBudgetMinutes = Math.max(0.001, initialBudgetMinutes);
-        lobby.shiftMinutes = Math.max(0.001, shiftMinutes);
-        lobby.voteSeconds = Math.max(10, voteSeconds);
-        lobby.vaultSlots = Math.max(1, Math.min(Config.MAX_VAULT_SLOTS.get(), vaultSlots));
+        lobby.initialBudgetMinutes = LoopLimits.clampMinutes(initialBudgetMinutes, LoopLimits.DEFAULT_INITIAL_MINUTES);
+        lobby.shiftMinutes = LoopLimits.clampMinutes(shiftMinutes, LoopLimits.DEFAULT_SHIFT_MINUTES);
+        lobby.voteSeconds = LoopLimits.clampVoteSeconds(voteSeconds);
+        lobby.vaultSlots = LoopLimits.clampVaultSlots(vaultSlots, Config.MAX_VAULT_SLOTS.get());
         lobby.vaultScope = vaultScope != null ? vaultScope : VaultScope.PER_PLAYER;
         lobby.configRevision++;
         this.sharedState.writeLobbyState(lobby);
@@ -178,8 +185,11 @@ public final class TimeLoopController {
 
         player.sendSystemMessage(Component.translatable(
                 "message.time_retrieval.settings_saved",
-                lobby.initialBudgetMinutes, lobby.shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope.name()
-        ));
+                lobby.initialBudgetMinutes,
+                lobby.shiftMinutes,
+                lobby.voteSeconds,
+                lobby.vaultSlots,
+                lobby.vaultScope.name()));
         return true;
     }
 
@@ -193,7 +203,8 @@ public final class TimeLoopController {
             TimeLoopWorldData data = TimeLoopWorldData.get(server);
             boolean hasActive = !data.activePlayers.isEmpty();
             if (hasActive && !(force && player.hasPermissions(2))) {
-                player.sendSystemMessage(Component.translatable("message.time_retrieval.restart_blocked_players", data.activePlayers.size()));
+                player.sendSystemMessage(Component.translatable(
+                        "message.time_retrieval.restart_blocked_players", data.activePlayers.size()));
                 return false;
             }
             resetLocalRun(server);
@@ -205,9 +216,7 @@ public final class TimeLoopController {
         if (hasPlayers) {
             if (!player.hasPermissions(2) || !force) {
                 player.sendSystemMessage(Component.translatable(
-                        "message.time_retrieval.restart_blocked_players",
-                        game.activePlayers.size()
-                ));
+                        "message.time_retrieval.restart_blocked_players", game.activePlayers.size()));
                 return false;
             }
         }
@@ -222,10 +231,17 @@ public final class TimeLoopController {
 
     public boolean startRun(MinecraftServer server, double initialBudgetMinutes, double shiftMinutes) {
         LobbyState lobby = this.sharedState.readLobbyState();
-        return startRun(server, initialBudgetMinutes, shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
+        return startRun(
+                server, initialBudgetMinutes, shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
     }
 
-    public boolean startRun(MinecraftServer server, double initialBudgetMinutes, double shiftMinutes, int voteSeconds, int vaultSlots, VaultScope vaultScope) {
+    public boolean startRun(
+            MinecraftServer server,
+            double initialBudgetMinutes,
+            double shiftMinutes,
+            int voteSeconds,
+            int vaultSlots,
+            VaultScope vaultScope) {
         if (Config.SERVER_ROLE.get() == ServerRole.LOBBY) {
             return false;
         }
@@ -259,9 +275,14 @@ public final class TimeLoopController {
         data.clearVote();
         data.setDirty();
 
-        broadcastMessage(server, Component.translatable(
-                "message.time_retrieval.loop_started", initialBudgetMinutes, shiftMinutes, data.vaultSlots, data.vaultScope.name()
-        ));
+        broadcastMessage(
+                server,
+                Component.translatable(
+                        "message.time_retrieval.loop_started",
+                        initialBudgetMinutes,
+                        shiftMinutes,
+                        data.vaultSlots,
+                        data.vaultScope.name()));
         if (shiftMinutes >= initialBudgetMinutes) {
             broadcastMessage(server, Component.translatable("message.time_retrieval.warning_m_ge_n"));
         }
@@ -276,9 +297,10 @@ public final class TimeLoopController {
         data.paused = paused;
         data.setDirty();
         updateBossBar(server, data);
-        broadcastMessage(server, Component.translatable(
-                paused ? "message.time_retrieval.loop_paused" : "message.time_retrieval.loop_resumed"
-        ));
+        broadcastMessage(
+                server,
+                Component.translatable(
+                        paused ? "message.time_retrieval.loop_paused" : "message.time_retrieval.loop_resumed"));
     }
 
     public void forceExpireSoon(MinecraftServer server) {
@@ -336,13 +358,12 @@ public final class TimeLoopController {
                 gs.restartsCompleted,
                 gs.completedRuns + 1,
                 gs.lastHandledRestartRequestId,
-                ""
-        );
+                "");
 
-        sendTitle(server,
+        sendTitle(
+                server,
                 Component.translatable("title.time_retrieval.victory"),
-                Component.translatable("subtitle.time_retrieval.victory")
-        );
+                Component.translatable("subtitle.time_retrieval.victory"));
         broadcastMessage(server, Component.translatable("message.time_retrieval.victory_unlocked_vote"));
         updateBossBar(server, data);
     }
@@ -367,19 +388,18 @@ public final class TimeLoopController {
             data.votes.clear();
             data.votes.add(player.getUUID());
             data.setDirty();
-            broadcastMessage(server, Component.translatable(
-                    "message.time_retrieval.vote_started",
-                    player.getName(),
-                    data.voteSeconds
-            ));
+            broadcastMessage(
+                    server,
+                    Component.translatable("message.time_retrieval.vote_started", player.getName(), data.voteSeconds));
         } else if (data.votes.add(player.getUUID())) {
             data.setDirty();
-            broadcastMessage(server, Component.translatable(
-                    "message.time_retrieval.vote_cast",
-                    player.getName(),
-                    data.votes.size(),
-                    requiredMajority(server)
-            ));
+            broadcastMessage(
+                    server,
+                    Component.translatable(
+                            "message.time_retrieval.vote_cast",
+                            player.getName(),
+                            data.votes.size(),
+                            requiredMajority(server)));
         } else {
             player.sendSystemMessage(Component.translatable("message.time_retrieval.vote_already_voted"));
         }
@@ -508,7 +528,8 @@ public final class TimeLoopController {
         if (lobby.restartRequestId > game.lastHandledRestartRequestId) {
             boolean allowed = lobby.restartForce || data.activePlayers.isEmpty();
             if (allowed) {
-                LOGGER.info("Accepted lobby restart request #{} (force={}).", lobby.restartRequestId, lobby.restartForce);
+                LOGGER.info(
+                        "Accepted lobby restart request #{} (force={}).", lobby.restartRequestId, lobby.restartForce);
                 this.sharedState.updateGameSnapshot(
                         data.phase.name(),
                         data.activePlayers,
@@ -516,11 +537,13 @@ public final class TimeLoopController {
                         game.restartsCompleted,
                         game.completedRuns,
                         lobby.restartRequestId,
-                        ""
-                );
+                        "");
                 initiateWorldRestart(server, data, true);
             } else {
-                LOGGER.info("Ignored lobby restart request #{} because {} players are still active.", lobby.restartRequestId, data.activePlayers.size());
+                LOGGER.info(
+                        "Ignored lobby restart request #{} because {} players are still active.",
+                        lobby.restartRequestId,
+                        data.activePlayers.size());
                 this.sharedState.updateGameSnapshot(
                         data.phase.name(),
                         data.activePlayers,
@@ -528,8 +551,7 @@ public final class TimeLoopController {
                         game.restartsCompleted,
                         game.completedRuns,
                         lobby.restartRequestId,
-                        "Restart rejected: active players present"
-                );
+                        "Restart rejected: active players present");
             }
         }
     }
@@ -541,7 +563,10 @@ public final class TimeLoopController {
                 if (Config.CHECK_STATUS_BEFORE_REWIND.get()) {
                     CommandOutcome status = this.bridge.status(server);
                     if (!status.success()) {
-                        notifyGracefulStop(server, data, "No active salolib checkpoint found (cleared externally or salolib missing).");
+                        notifyGracefulStop(
+                                server,
+                                data,
+                                "No active salolib checkpoint found (cleared externally or salolib missing).");
                         return;
                     }
                 }
@@ -557,12 +582,17 @@ public final class TimeLoopController {
                     data.currentBudgetTicks = 0L;
                     data.remainingTicks = oldBudget;
                     data.phase = LoopPhase.FINAL_SPRINT;
-                    broadcastMessage(server, Component.translatable("message.time_retrieval.final_sprint", formatTime(oldBudget)));
+                    broadcastMessage(
+                            server,
+                            Component.translatable("message.time_retrieval.final_sprint", formatTime(oldBudget)));
                 } else {
                     data.currentBudgetTicks = oldBudget - shiftTicks;
                     data.remainingTicks = shiftTicks;
                     data.phase = LoopPhase.SHIFT_BEFORE_SAVE;
-                    broadcastMessage(server, Component.translatable("message.time_retrieval.rewind_shift_pending", formatTime(shiftTicks)));
+                    broadcastMessage(
+                            server,
+                            Component.translatable(
+                                    "message.time_retrieval.rewind_shift_pending", formatTime(shiftTicks)));
                 }
                 data.setDirty();
                 pushGameState(data);
@@ -577,7 +607,10 @@ public final class TimeLoopController {
                 data.phase = LoopPhase.RUNNING;
                 data.setDirty();
                 pushGameState(data);
-                broadcastMessage(server, Component.translatable("message.time_retrieval.new_anchor_saved", formatTime(data.remainingTicks)));
+                broadcastMessage(
+                        server,
+                        Component.translatable(
+                                "message.time_retrieval.new_anchor_saved", formatTime(data.remainingTicks)));
             }
             case FINAL_SPRINT -> {
                 CommandOutcome clear = this.bridge.clear(server);
@@ -591,13 +624,12 @@ public final class TimeLoopController {
                 data.gameOverWaitTicks = delaySeconds * 20;
                 data.setDirty();
                 pushGameState(data);
-                sendTitle(server,
+                sendTitle(
+                        server,
                         Component.translatable("title.time_retrieval.game_over"),
-                        Component.translatable("subtitle.time_retrieval.game_over", delaySeconds)
-                );
+                        Component.translatable("subtitle.time_retrieval.game_over", delaySeconds));
             }
-            default -> {
-            }
+            default -> {}
         }
     }
 
@@ -619,8 +651,7 @@ public final class TimeLoopController {
                     gs.restartsCompleted + 1,
                     gs.completedRuns,
                     gs.lastHandledRestartRequestId,
-                    ""
-            );
+                    "");
             this.sharedState.syncLobbySettingsUnlock();
             broadcastMessage(server, Component.translatable("message.time_retrieval.single_server_reset_complete"));
             updateBossBar(server, data);
@@ -638,8 +669,7 @@ public final class TimeLoopController {
                 gs.restartsCompleted + 1,
                 gs.completedRuns,
                 gs.lastHandledRestartRequestId,
-                ""
-        );
+                "");
 
         // 2. Write regenerate_world.flag so start.bat / start.sh wipes and recreates world on exit.
         if (regenerateWorld) {
@@ -664,7 +694,10 @@ public final class TimeLoopController {
         }
         int online = server.getPlayerCount();
         if (online == 0 || data.transferWaitTicks <= 0) {
-            LOGGER.info("Halting GAME server for world regeneration (remainingOnline={}, timeoutLeftTicks={}).", online, data.transferWaitTicks);
+            LOGGER.info(
+                    "Halting GAME server for world regeneration (remainingOnline={}, timeoutLeftTicks={}).",
+                    online,
+                    data.transferWaitTicks);
             server.halt(false);
         }
     }
@@ -707,13 +740,13 @@ public final class TimeLoopController {
                 existing.restartsCompleted,
                 existing.completedRuns,
                 existing.lastHandledRestartRequestId,
-                data.lastError
-        );
+                data.lastError);
     }
 
     public void ensureNpcNear(ServerLevel level, BlockPos doorOrigin, Direction facing, NpcRole role, int sideOffset) {
         AABB search = new AABB(doorOrigin).inflate(14.0);
-        List<LoopNpcEntity> existing = level.getEntitiesOfClass(LoopNpcEntity.class, search, e -> e.getNpcRole() == role);
+        List<LoopNpcEntity> existing =
+                level.getEntitiesOfClass(LoopNpcEntity.class, search, e -> e.getNpcRole() == role);
         if (existing.isEmpty()) {
             spawnNpcNear(level, doorOrigin, facing, role, sideOffset);
         }
@@ -724,7 +757,12 @@ public final class TimeLoopController {
         BlockPos pos = doorOrigin.relative(facing, 3).relative(right, sideOffset);
         LoopNpcEntity npc = ModEntities.LOOP_NPC.get().create(level);
         if (npc != null) {
-            npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, facing.getOpposite().toYRot(), 0.0F);
+            npc.moveTo(
+                    pos.getX() + 0.5,
+                    pos.getY(),
+                    pos.getZ() + 0.5,
+                    facing.getOpposite().toYRot(),
+                    0.0F);
             npc.setNpcRole(role);
             level.addFreshEntity(npc);
         }
@@ -744,30 +782,34 @@ public final class TimeLoopController {
                 this.bossBar.setColor(BossEvent.BossBarColor.GREEN);
                 float maxTicks = Math.max(1L, minutesToTicks(data.initialBudgetMinutes));
                 this.bossBar.setProgress(clamp01(data.remainingTicks / maxTicks));
-                this.bossBar.setName(Component.literal("Loop #" + (data.loopCount + 1) + " | Left: " + formatTime(data.remainingTicks)).append(pauseSuffix));
+                this.bossBar.setName(Component.literal(
+                                "Loop #" + (data.loopCount + 1) + " | Left: " + formatTime(data.remainingTicks))
+                        .append(pauseSuffix));
             }
             case SHIFT_BEFORE_SAVE -> {
                 this.bossBar.setColor(BossEvent.BossBarColor.BLUE);
                 float maxTicks = Math.max(1L, minutesToTicks(data.shiftMinutes));
                 this.bossBar.setProgress(clamp01(data.remainingTicks / maxTicks));
                 long totalLeft = data.remainingTicks + data.currentBudgetTicks;
-                this.bossBar.setName(Component.literal("Next save: " + formatTime(data.remainingTicks) + " | Total: " + formatTime(totalLeft)).append(pauseSuffix));
+                this.bossBar.setName(Component.literal(
+                                "Next save: " + formatTime(data.remainingTicks) + " | Total: " + formatTime(totalLeft))
+                        .append(pauseSuffix));
             }
             case FINAL_SPRINT -> {
                 this.bossBar.setColor(BossEvent.BossBarColor.RED);
                 float maxTicks = Math.max(1L, minutesToTicks(data.shiftMinutes));
                 this.bossBar.setProgress(clamp01(data.remainingTicks / maxTicks));
-                this.bossBar.setName(Component.literal("FINAL SPRINT: " + formatTime(data.remainingTicks)).append(pauseSuffix));
+                this.bossBar.setName(Component.literal("FINAL SPRINT: " + formatTime(data.remainingTicks))
+                        .append(pauseSuffix));
             }
             case VICTORY -> {
                 if (data.voteActive) {
                     this.bossBar.setColor(BossEvent.BossBarColor.BLUE);
                     float maxVote = Math.max(1, data.voteSeconds * 20);
                     this.bossBar.setProgress(clamp01(data.voteTicksRemaining / maxVote));
-                    this.bossBar.setName(Component.literal(
-                            "Restart Vote: " + data.votes.size() + "/" + requiredMajority(server)
-                                    + " (" + formatTime(data.voteTicksRemaining) + ") /vote restart"
-                    ));
+                    this.bossBar.setName(
+                            Component.literal("Restart Vote: " + data.votes.size() + "/" + requiredMajority(server)
+                                    + " (" + formatTime(data.voteTicksRemaining) + ") /vote restart"));
                 } else {
                     this.bossBar.setColor(BossEvent.BossBarColor.YELLOW);
                     this.bossBar.setProgress(1.0F);
@@ -778,7 +820,8 @@ public final class TimeLoopController {
                 this.bossBar.setColor(BossEvent.BossBarColor.RED);
                 float maxWait = Math.max(1, Config.GAME_OVER_DELAY_SECONDS.get() * 20);
                 this.bossBar.setProgress(clamp01(data.gameOverWaitTicks / maxWait));
-                this.bossBar.setName(Component.literal("GAME OVER - Returning in " + formatTime(data.gameOverWaitTicks)));
+                this.bossBar.setName(
+                        Component.literal("GAME OVER - Returning in " + formatTime(data.gameOverWaitTicks)));
             }
             case TRANSFERRING_SHUTDOWN -> {
                 this.bossBar.setColor(BossEvent.BossBarColor.PURPLE);

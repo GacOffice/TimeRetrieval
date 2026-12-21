@@ -1,10 +1,10 @@
 {
-  "phase": "IDLE",
+  "phase": "RUNNING",
   "activePlayers": [],
   "completedRuns": 0,
-  "restartsCompleted": 2,
+  "restartsCompleted": 4,
   "lastHandledRestartRequestId": 0,
   "victoryReached": false,
   "lastError": "",
-  "updatedAtEpochMs": 1797803107431
+  "updatedAtEpochMs": 1797888157207
 }

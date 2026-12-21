@@ -3,7 +3,6 @@ package com.gachipack.time_retrieval.timeloop;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.commands.CommandResultCallback;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -71,9 +70,8 @@ public final class TimeLoopBridge {
 
         String cleanCommand = command.startsWith("/") ? command.substring(1) : command;
 
-        CommandSourceStack source = server.createCommandSourceStack()
-                .withPermission(4)
-                .withSource(captureSource);
+        CommandSourceStack source =
+                server.createCommandSourceStack().withPermission(4).withSource(captureSource);
 
         int result;
         try {
@@ -101,8 +99,7 @@ public final class TimeLoopBridge {
                 LOGGER.debug("Probe '/{}' returned inactive/failure: {}", command, reason);
             }
         } else {
-            LOGGER.info("Executed '/{}' -> result={}, output={}",
-                    command, outcome.resultValue(), outcome.summary());
+            LOGGER.info("Executed '/{}' -> result={}, output={}", command, outcome.resultValue(), outcome.summary());
         }
 
         return outcome;

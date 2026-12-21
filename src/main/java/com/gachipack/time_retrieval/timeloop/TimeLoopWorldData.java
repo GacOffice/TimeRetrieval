@@ -1,5 +1,7 @@
 package com.gachipack.time_retrieval.timeloop;
 
+import com.gachipack.time_retrieval.Config;
+import com.gachipack.time_retrieval.sync.LoopLimits;
 import com.gachipack.time_retrieval.sync.VaultScope;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -33,10 +35,10 @@ public final class TimeLoopWorldData extends SavedData {
 
     public LoopPhase phase = LoopPhase.IDLE;
     public boolean paused = false;
-    public double initialBudgetMinutes = 60;
-    public double shiftMinutes = 10;
-    public int voteSeconds = 180;
-    public int vaultSlots = 1;
+    public double initialBudgetMinutes = LoopLimits.DEFAULT_INITIAL_MINUTES;
+    public double shiftMinutes = LoopLimits.DEFAULT_SHIFT_MINUTES;
+    public int voteSeconds = LoopLimits.DEFAULT_VOTE_SECONDS;
+    public int vaultSlots = LoopLimits.DEFAULT_VAULT_SLOTS;
     public VaultScope vaultScope = VaultScope.PER_PLAYER;
     public boolean settingsLockedForRun = false;
 
@@ -79,7 +81,8 @@ public final class TimeLoopWorldData extends SavedData {
             this.sharedVault = resize(this.sharedVault, size);
             return this.sharedVault;
         }
-        NonNullList<ItemStack> list = this.playerVaults.computeIfAbsent(playerId, id -> NonNullList.withSize(size, ItemStack.EMPTY));
+        NonNullList<ItemStack> list =
+                this.playerVaults.computeIfAbsent(playerId, id -> NonNullList.withSize(size, ItemStack.EMPTY));
         if (list.size() != size) {
             list = resize(list, size);
             this.playerVaults.put(playerId, list);
@@ -190,10 +193,19 @@ public final class TimeLoopWorldData extends SavedData {
             data.phase = LoopPhase.IDLE;
         }
         data.paused = tag.getBoolean("Paused");
-        data.initialBudgetMinutes = Math.max(1, tag.contains("initialBudgetMinutes") ? tag.getInt("initialBudgetMinutes") : 60);
-        data.shiftMinutes = Math.max(1, tag.contains("shiftMinutes") ? tag.getInt("shiftMinutes") : 10);
-        data.voteSeconds = Math.max(10, tag.contains("VoteSeconds") ? tag.getInt("VoteSeconds") : 180);
-        data.vaultSlots = Math.max(1, tag.contains("VaultSlots") ? tag.getInt("VaultSlots") : 1);
+        data.initialBudgetMinutes = LoopLimits.clampMinutes(
+                tag.contains("initialBudgetMinutes")
+                        ? tag.getDouble("initialBudgetMinutes")
+                        : LoopLimits.DEFAULT_INITIAL_MINUTES,
+                LoopLimits.DEFAULT_INITIAL_MINUTES);
+        data.shiftMinutes = LoopLimits.clampMinutes(
+                tag.contains("shiftMinutes") ? tag.getDouble("shiftMinutes") : LoopLimits.DEFAULT_SHIFT_MINUTES,
+                LoopLimits.DEFAULT_SHIFT_MINUTES);
+        data.voteSeconds = LoopLimits.clampVoteSeconds(
+                tag.contains("VoteSeconds") ? tag.getInt("VoteSeconds") : LoopLimits.DEFAULT_VOTE_SECONDS);
+        data.vaultSlots = LoopLimits.clampVaultSlots(
+                tag.contains("VaultSlots") ? tag.getInt("VaultSlots") : LoopLimits.DEFAULT_VAULT_SLOTS,
+                Config.MAX_VAULT_SLOTS.get());
         data.vaultScope = VaultScope.fromName(tag.getString("VaultScope"));
         data.settingsLockedForRun = tag.getBoolean("SettingsLockedForRun");
         data.currentBudgetTicks = Math.max(0L, tag.getLong("CurrentBudgetTicks"));
@@ -225,7 +237,8 @@ public final class TimeLoopWorldData extends SavedData {
             CompoundTag pvTag = (CompoundTag) raw;
             if (pvTag.hasUUID("Owner")) {
                 UUID owner = pvTag.getUUID("Owner");
-                data.playerVaults.put(owner, loadItemList(pvTag.getList("Items", Tag.TAG_COMPOUND), data.vaultSlots, registries));
+                data.playerVaults.put(
+                        owner, loadItemList(pvTag.getList("Items", Tag.TAG_COMPOUND), data.vaultSlots, registries));
             }
         }
         data.sharedVault = loadItemList(tag.getList("SharedVault", Tag.TAG_COMPOUND), data.vaultSlots, registries);
@@ -267,7 +280,8 @@ public final class TimeLoopWorldData extends SavedData {
             CompoundTag itemTag = (CompoundTag) raw;
             int slot = itemTag.getInt("Slot");
             if (slot >= 0 && slot < result.size() && itemTag.contains("Stack", Tag.TAG_COMPOUND)) {
-                ItemStack stack = ItemStack.parse(registries, itemTag.getCompound("Stack")).orElse(ItemStack.EMPTY);
+                ItemStack stack = ItemStack.parse(registries, itemTag.getCompound("Stack"))
+                        .orElse(ItemStack.EMPTY);
                 result.set(slot, stack);
             }
         }

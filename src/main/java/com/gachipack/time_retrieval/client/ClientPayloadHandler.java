@@ -4,8 +4,7 @@ import com.gachipack.time_retrieval.network.OpenSettingsPayload;
 import net.minecraft.client.Minecraft;
 
 public final class ClientPayloadHandler {
-    private ClientPayloadHandler() {
-    }
+    private ClientPayloadHandler() {}
 
     public static void handleOpenSettings(OpenSettingsPayload payload) {
         Minecraft.getInstance().setScreen(new LobbySettingsScreen(payload));

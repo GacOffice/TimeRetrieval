@@ -16,26 +16,17 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModNetwork {
-    private ModNetwork() {
-    }
+    private ModNetwork() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(
                 OpenSettingsPayload.TYPE,
                 OpenSettingsPayload.STREAM_CODEC,
-                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandler.handleOpenSettings(payload))
-        );
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientPayloadHandler.handleOpenSettings(payload)));
         registrar.playToServer(
-                UpdateSettingsPayload.TYPE,
-                UpdateSettingsPayload.STREAM_CODEC,
-                ModNetwork::handleUpdateSettings
-        );
-        registrar.playToServer(
-                LobbyActionPayload.TYPE,
-                LobbyActionPayload.STREAM_CODEC,
-                ModNetwork::handleLobbyAction
-        );
+                UpdateSettingsPayload.TYPE, UpdateSettingsPayload.STREAM_CODEC, ModNetwork::handleUpdateSettings);
+        registrar.playToServer(LobbyActionPayload.TYPE, LobbyActionPayload.STREAM_CODEC, ModNetwork::handleLobbyAction);
     }
 
     public static void sendOpenSettingsIfAllowed(ServerPlayer player) {
@@ -63,22 +54,21 @@ public final class ModNetwork {
                 true,
                 isAdmin,
                 lobby.settingsUnlocked,
-                Config.SERVER_ROLE.get() == ServerRole.SINGLE_SERVER
-        );
+                Config.SERVER_ROLE.get() == ServerRole.SINGLE_SERVER);
         PacketDistributor.sendToPlayer(player, payload);
     }
 
     private static void handleUpdateSettings(UpdateSettingsPayload payload, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer serverPlayer) {
-                TimeRetrival.controller().applyLobbySettings(
-                        serverPlayer,
-                        payload.initialBudgetMinutes(),
-                        payload.shiftMinutes(),
-                        payload.voteSeconds(),
-                        payload.vaultSlots(),
-                        payload.scopeEnum()
-                );
+                TimeRetrival.controller()
+                        .applyLobbySettings(
+                                serverPlayer,
+                                payload.initialBudgetMinutes(),
+                                payload.shiftMinutes(),
+                                payload.voteSeconds(),
+                                payload.vaultSlots(),
+                                payload.scopeEnum());
             }
         });
     }

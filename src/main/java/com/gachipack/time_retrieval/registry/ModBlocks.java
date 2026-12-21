@@ -19,8 +19,7 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_GREEN)
                     .strength(-1.0F, 3600000.0F)
                     .noLootTable()
-                    .sound(SoundType.METAL))
-    );
+                    .sound(SoundType.METAL)));
 
     public static final DeferredBlock<DoorPartBlock> DOOR_PART = BLOCKS.register(
             "door_part",
@@ -28,8 +27,7 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_GREEN)
                     .strength(-1.0F, 3600000.0F)
                     .noLootTable()
-                    .sound(SoundType.METAL))
-    );
+                    .sound(SoundType.METAL)));
 
     public static final DeferredBlock<TimeVaultBlock> TIME_VAULT = BLOCKS.register(
             "time_vault",
@@ -37,9 +35,7 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_CYAN)
                     .strength(5.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
-                    .sound(SoundType.METAL))
-    );
+                    .sound(SoundType.METAL)));
 
-    private ModBlocks() {
-    }
+    private ModBlocks() {}
 }

@@ -32,24 +32,22 @@ public class TimeVaultBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+    protected InteractionResult useWithoutItem(
+            BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer && serverPlayer.getServer() != null) {
             TimeLoopWorldData data = TimeLoopWorldData.get(serverPlayer.getServer());
             int slots = Math.max(1, data.vaultSlots);
             boolean shared = data.vaultScope == VaultScope.SHARED;
             Component title = Component.translatable(
-                    shared ? "container.time_retrieval.vault_shared" : "container.time_retrieval.vault_personal"
-            );
+                    shared ? "container.time_retrieval.vault_shared" : "container.time_retrieval.vault_personal");
             serverPlayer.openMenu(
                     new SimpleMenuProvider(
                             (containerId, inv, p) -> TimeVaultMenu.createServer(containerId, inv, data, p.getUUID()),
-                            title
-                    ),
+                            title),
                     buf -> {
                         buf.writeVarInt(slots);
                         buf.writeBoolean(shared);
-                    }
-            );
+                    });
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

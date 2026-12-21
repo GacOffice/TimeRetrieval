@@ -32,8 +32,8 @@ public final class SharedStateManager {
 
     public LobbyState defaultLobbyState() {
         LobbyState state = new LobbyState();
-        state.initialBudgetMinutes = Config.DEFAULT_N_MINUTES.get();
-        state.shiftMinutes = Config.DEFAULT_M_MINUTES.get();
+        state.initialBudgetMinutes = Config.DEFAULT_INITIAL_MINUTES.get();
+        state.shiftMinutes = Config.DEFAULT_SHIFT_MINUTES.get();
         state.voteSeconds = Config.DEFAULT_VOTE_SECONDS.get();
         state.vaultSlots = Config.DEFAULT_VAULT_SLOTS.get();
         state.vaultScope = Config.DEFAULT_VAULT_SCOPE.get();
@@ -125,7 +125,14 @@ public final class SharedStateManager {
         }
     }
 
-    public void updateGameSnapshot(String phase, Collection<UUID> activePlayers, boolean victoryReached, int restartsCompleted, int completedRuns, long lastHandledRestartRequestId, String lastError) {
+    public void updateGameSnapshot(
+            String phase,
+            Collection<UUID> activePlayers,
+            boolean victoryReached,
+            int restartsCompleted,
+            int completedRuns,
+            long lastHandledRestartRequestId,
+            String lastError) {
         GameState state = new GameState();
         state.phase = phase;
         state.activePlayers = activePlayers.stream().map(UUID::toString).toList();

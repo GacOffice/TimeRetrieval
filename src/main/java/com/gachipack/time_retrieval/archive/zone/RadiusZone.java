@@ -34,7 +34,7 @@ public class RadiusZone implements TimeZone {
         tag.putInt("centerZ", this.centerZ);
         tag.putInt("radius", this.radius);
 
-        return  tag;
+        return tag;
     }
 
     @Override

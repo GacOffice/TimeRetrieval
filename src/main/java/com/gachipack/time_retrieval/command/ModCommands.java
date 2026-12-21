@@ -26,53 +26,48 @@ import net.minecraft.server.level.ServerPlayer;
  * collides with salolib's '/timeloop' command).
  */
 public final class ModCommands {
-    private ModCommands() {
-    }
+    private ModCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         TimeLoopController controller = TimeRetrival.controller();
 
         dispatcher.register(Commands.literal("vote")
-                .then(Commands.literal("restart")
-                        .executes(ctx -> {
-                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            return controller.castOrStartRestartVote(player) ? 1 : 0;
-                        })));
+                .then(Commands.literal("restart").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    return controller.castOrStartRestartVote(player) ? 1 : 0;
+                })));
 
         dispatcher.register(Commands.literal("tloop")
-                .then(Commands.literal("status")
-                        .executes(ctx -> {
-                            TimeLoopWorldData data = TimeLoopWorldData.get(ctx.getSource().getServer());
-                            String msg = "Phase=" + data.phase
-                                    + ", paused=" + data.paused
-                                    + ", loopCount=" + data.loopCount
-                                    + ", remaining=" + TimeLoopController.formatTime(data.remainingTicks)
-                                    + ", nextBudget=" + TimeLoopController.formatTime(data.currentBudgetTicks)
-                                    + ", vault=" + data.vaultSlots + " (" + data.vaultScope + ")"
-                                    + ", activePlayers=" + data.activePlayers.size()
-                                    + ", voteActive=" + data.voteActive + " (" + data.votes.size() + " votes)"
-                                    + (data.lastError.isEmpty() ? "" : ", lastError=" + data.lastError);
-                            ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
-                            return 1;
-                        }))
-                .then(Commands.literal("settings")
-                        .executes(ctx -> {
-                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            ModNetwork.sendOpenSettingsIfAllowed(player);
-                            return 1;
-                        }))
-                .then(Commands.literal("join_game")
-                        .executes(ctx -> {
-                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            TransferHelper.sendToGame(player);
-                            return 1;
-                        }))
-                .then(Commands.literal("return_lobby")
-                        .executes(ctx -> {
-                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            controller.onReturnToLobbyRequested(player);
-                            return 1;
-                        }))
+                .then(Commands.literal("status").executes(ctx -> {
+                    TimeLoopWorldData data =
+                            TimeLoopWorldData.get(ctx.getSource().getServer());
+                    String msg = "Phase=" + data.phase
+                            + ", paused=" + data.paused
+                            + ", loopCount=" + data.loopCount
+                            + ", remaining=" + TimeLoopController.formatTime(data.remainingTicks)
+                            + ", nextBudget=" + TimeLoopController.formatTime(data.currentBudgetTicks)
+                            + ", vault=" + data.vaultSlots + " (" + data.vaultScope + ")"
+                            + ", activePlayers=" + data.activePlayers.size()
+                            + ", voteActive=" + data.voteActive + " (" + data.votes.size() + " votes)"
+                            + (data.lastError.isEmpty() ? "" : ", lastError=" + data.lastError);
+                    ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
+                    return 1;
+                }))
+                .then(Commands.literal("settings").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    ModNetwork.sendOpenSettingsIfAllowed(player);
+                    return 1;
+                }))
+                .then(Commands.literal("join_game").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    TransferHelper.sendToGame(player);
+                    return 1;
+                }))
+                .then(Commands.literal("return_lobby").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    controller.onReturnToLobbyRequested(player);
+                    return 1;
+                }))
                 .then(Commands.literal("restart_game")
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -89,14 +84,20 @@ public final class ModCommands {
                         .requires(src -> src.hasPermission(2))
                         .executes(ctx -> {
                             var lobby = controller.sharedState().readLobbyState();
-                            return controller.startRun(ctx.getSource().getServer(), lobby.initialBudgetMinutes, lobby.shiftMinutes) ? 1 : 0;
+                            return controller.startRun(
+                                            ctx.getSource().getServer(), lobby.initialBudgetMinutes, lobby.shiftMinutes)
+                                    ? 1
+                                    : 0;
                         })
                         .then(Commands.argument("initialBudgetMinutes", IntegerArgumentType.integer(1))
                                 .then(Commands.argument("shiftMinutes", IntegerArgumentType.integer(1))
                                         .executes(ctx -> {
                                             int n = IntegerArgumentType.getInteger(ctx, "initialBudgetMinutes");
                                             int m = IntegerArgumentType.getInteger(ctx, "shiftMinutes");
-                                            return controller.startRun(ctx.getSource().getServer(), n, m) ? 1 : 0;
+                                            return controller.startRun(
+                                                            ctx.getSource().getServer(), n, m)
+                                                    ? 1
+                                                    : 0;
                                         }))))
                 .then(Commands.literal("pause")
                         .requires(src -> src.hasPermission(2))
@@ -126,10 +127,18 @@ public final class ModCommands {
                         .requires(src -> src.hasPermission(2))
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            player.getInventory().placeItemBackInInventory(ModItems.FROST_KEY.get().getDefaultInstance());
-                            player.getInventory().placeItemBackInInventory(ModItems.BELL_KEY.get().getDefaultInstance());
-                            player.getInventory().placeItemBackInInventory(ModItems.STAR_KEY.get().getDefaultInstance());
-                            player.getInventory().placeItemBackInInventory(ModItems.GRINCH_VICTORY_KEY.get().getDefaultInstance());
+                            player.getInventory()
+                                    .placeItemBackInInventory(
+                                            ModItems.FROST_KEY.get().getDefaultInstance());
+                            player.getInventory()
+                                    .placeItemBackInInventory(
+                                            ModItems.BELL_KEY.get().getDefaultInstance());
+                            player.getInventory()
+                                    .placeItemBackInInventory(
+                                            ModItems.STAR_KEY.get().getDefaultInstance());
+                            player.getInventory()
+                                    .placeItemBackInInventory(
+                                            ModItems.GRINCH_VICTORY_KEY.get().getDefaultInstance());
                             ctx.getSource().sendSuccess(() -> Component.literal("Gave all 4 keys."), false);
                             return 1;
                         }))
@@ -142,7 +151,11 @@ public final class ModCommands {
                             BlockPos origin = player.blockPosition().relative(player.getDirection(), 3);
                             DoorControllerBlock.placeDoorStructure(level, origin, facing);
                             controller.ensureNpcNear(level, origin, facing, NpcRole.RETURN_TO_LOBBY, -3);
-                            ctx.getSource().sendSuccess(() -> Component.literal("Placed 5x1x6 starting door and lobby NPC at " + origin.toShortString()), true);
+                            ctx.getSource()
+                                    .sendSuccess(
+                                            () -> Component.literal("Placed 5x1x6 starting door and lobby NPC at "
+                                                    + origin.toShortString()),
+                                            true);
                             return 1;
                         }))
                 .then(Commands.literal("spawn_npc")
@@ -158,8 +171,14 @@ public final class ModCommands {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                                     NpcRole role = NpcRole.fromName(StringArgumentType.getString(ctx, "role"));
                                     BlockPos origin = player.blockPosition();
-                                    controller.spawnNpcNear(player.serverLevel(), origin, player.getDirection().getOpposite(), role, 0);
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Spawned NPC: " + role.name()), true);
+                                    controller.spawnNpcNear(
+                                            player.serverLevel(),
+                                            origin,
+                                            player.getDirection().getOpposite(),
+                                            role,
+                                            0);
+                                    ctx.getSource()
+                                            .sendSuccess(() -> Component.literal("Spawned NPC: " + role.name()), true);
                                     return 1;
                                 })))
                 .then(Commands.literal("test_tree")
@@ -167,12 +186,18 @@ public final class ModCommands {
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             BlockPos origin = player.blockPosition().relative(player.getDirection(), 6);
-                            boolean fromTemplate = ChristmasTreePlacer.placeVictoryTree(player.serverLevel(), origin, player.getDirection().getOpposite());
-                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                    fromTemplate ? "Placed victory tree from .nbt template." : "Placed procedural victory tree fallback."
-                            ), true);
+                            boolean fromTemplate = ChristmasTreePlacer.placeVictoryTree(
+                                    player.serverLevel(),
+                                    origin,
+                                    player.getDirection().getOpposite());
+                            ctx.getSource()
+                                    .sendSuccess(
+                                            () -> Component.literal(
+                                                    fromTemplate
+                                                            ? "Placed victory tree from .nbt template."
+                                                            : "Placed procedural victory tree fallback."),
+                                            true);
                             return 1;
-                        }))
-        );
+                        })));
     }
 }

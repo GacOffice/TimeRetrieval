@@ -1,5 +1,3 @@
 package com.gachipack.time_retrieval.archive.level;
 
-public class TimeLoopSavedData {
-    
-}
+public class TimeLoopSavedData {}

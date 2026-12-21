@@ -102,8 +102,7 @@ public class LoopNpcEntity extends PathfinderMob {
     }
 
     @Override
-    protected void doPush(Entity entity) {
-    }
+    protected void doPush(Entity entity) {}
 
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {

@@ -17,9 +17,7 @@ public record LobbyActionPayload(Action action) implements CustomPacketPayload {
             new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrival.MODID, "lobby_action"));
 
     public static final StreamCodec<FriendlyByteBuf, LobbyActionPayload> STREAM_CODEC = StreamCodec.of(
-            (buf, p) -> buf.writeEnum(p.action),
-            buf -> new LobbyActionPayload(buf.readEnum(Action.class))
-    );
+            (buf, p) -> buf.writeEnum(p.action), buf -> new LobbyActionPayload(buf.readEnum(Action.class)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

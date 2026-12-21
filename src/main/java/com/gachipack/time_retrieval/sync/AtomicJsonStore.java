@@ -23,8 +23,7 @@ public final class AtomicJsonStore {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private AtomicJsonStore() {
-    }
+    private AtomicJsonStore() {}
 
     public static <T> T readOrDefault(Path path, Class<T> type, Supplier<T> fallback) {
         if (!Files.exists(path)) {
@@ -54,11 +53,7 @@ public final class AtomicJsonStore {
 
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
             try (FileChannel channel = FileChannel.open(
-                    temp,
-                    StandardOpenOption.CREATE,
-                    StandardOpenOption.TRUNCATE_EXISTING,
-                    StandardOpenOption.WRITE
-            )) {
+                    temp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
                 ByteBuffer buffer = ByteBuffer.wrap(bytes);
                 while (buffer.hasRemaining()) {
                     channel.write(buffer);

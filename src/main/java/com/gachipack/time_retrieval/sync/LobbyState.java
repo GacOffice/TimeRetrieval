@@ -5,10 +5,10 @@ package com.gachipack.time_retrieval.sync;
  * Read by the GAME server.
  */
 public class LobbyState {
-    public double initialBudgetMinutes = 60;
-    public double shiftMinutes = 10;
-    public int voteSeconds = 180;
-    public int vaultSlots = 1;
+    public double initialBudgetMinutes = LoopLimits.DEFAULT_INITIAL_MINUTES;
+    public double shiftMinutes = LoopLimits.DEFAULT_SHIFT_MINUTES;
+    public int voteSeconds = LoopLimits.DEFAULT_VOTE_SECONDS;
+    public int vaultSlots = LoopLimits.DEFAULT_VAULT_SLOTS;
     public VaultScope vaultScope = VaultScope.PER_PLAYER;
     public boolean settingsUnlocked = false;
     public long restartRequestId = 0L;
@@ -32,11 +32,10 @@ public class LobbyState {
     }
 
     public void sanitize(int maxVaultSlots) {
-        if (initialBudgetMinutes < 0.001) initialBudgetMinutes = 60;
-        if (shiftMinutes < 0.001) shiftMinutes = 10;
-        if (voteSeconds < 10) voteSeconds = 180;
-        if (vaultSlots < 1) vaultSlots = 1;
-        if (vaultSlots > maxVaultSlots) vaultSlots = maxVaultSlots;
+        initialBudgetMinutes = LoopLimits.clampMinutes(initialBudgetMinutes, LoopLimits.DEFAULT_INITIAL_MINUTES);
+        shiftMinutes = LoopLimits.clampMinutes(shiftMinutes, LoopLimits.DEFAULT_SHIFT_MINUTES);
+        voteSeconds = LoopLimits.clampVoteSeconds(voteSeconds);
+        vaultSlots = LoopLimits.clampVaultSlots(vaultSlots, maxVaultSlots);
         if (vaultScope == null) vaultScope = VaultScope.PER_PLAYER;
     }
 }

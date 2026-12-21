@@ -15,6 +15,5 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<TimeVaultMenu>> TIME_VAULT =
             MENUS.register("time_vault", () -> IMenuTypeExtension.create(TimeVaultMenu::createClient));
 
-    private ModMenus() {
-    }
+    private ModMenus() {}
 }

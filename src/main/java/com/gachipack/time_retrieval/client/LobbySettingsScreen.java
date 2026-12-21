@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-
 public class LobbySettingsScreen extends Screen {
     private final OpenSettingsPayload initial;
     private double initialBudgetMinutes;
@@ -33,14 +32,13 @@ public class LobbySettingsScreen extends Screen {
     private void computeLayout() {
         int maxLabelWidth = Math.max(
                 Math.max(
-                        this.font.width(Component.translatable("screen.time_retrieval.label_n", this.initialBudgetMinutes)),
-                        this.font.width(Component.translatable("screen.time_retrieval.label_m", this.shiftMinutes))
-                ),
+                        this.font.width(
+                                Component.translatable("screen.time_retrieval.label_n", this.initialBudgetMinutes)),
+                        this.font.width(Component.translatable("screen.time_retrieval.label_m", this.shiftMinutes))),
                 Math.max(
                         this.font.width(Component.translatable("screen.time_retrieval.label_vote", this.voteSeconds)),
-                        this.font.width(Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots))
-                )
-        );
+                        this.font.width(
+                                Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots))));
 
         int desiredWidth = Math.max(220, maxLabelWidth + GAP + INPUT_WIDTH);
         this.panelWidth = Math.min(desiredWidth, this.width - 32);
@@ -66,39 +64,59 @@ public class LobbySettingsScreen extends Screen {
         int cx = this.width / 2;
         int halfBtn = (this.panelWidth - 4) / 2;
 
-        addNumberRow(this.inputX, this.top, true, this.initialBudgetMinutes, v -> this.initialBudgetMinutes = Math.max(0.1, v));
-        addNumberRow(this.inputX, this.top + ROW_HEIGHT, true, this.shiftMinutes, v -> this.shiftMinutes = Math.max(0.1, v));
-        addNumberRow(this.inputX, this.top + ROW_HEIGHT * 2, false, this.voteSeconds, v -> this.voteSeconds = Math.max(10, (int) Math.round(v)));
-        addNumberRow(this.inputX, this.top + ROW_HEIGHT * 3, false, this.vaultSlots, v -> this.vaultSlots = Math.max(1, Math.min(this.initial.maxVaultSlots(), (int) Math.round(v))));
+        addNumberRow(
+                this.inputX,
+                this.top,
+                true,
+                this.initialBudgetMinutes,
+                v -> this.initialBudgetMinutes = Math.max(0.1, v));
+        addNumberRow(
+                this.inputX, this.top + ROW_HEIGHT, true, this.shiftMinutes, v -> this.shiftMinutes = Math.max(0.1, v));
+        addNumberRow(
+                this.inputX,
+                this.top + ROW_HEIGHT * 2,
+                false,
+                this.voteSeconds,
+                v -> this.voteSeconds = Math.max(10, (int) Math.round(v)));
+        addNumberRow(
+                this.inputX,
+                this.top + ROW_HEIGHT * 3,
+                false,
+                this.vaultSlots,
+                v -> this.vaultSlots = Math.max(1, Math.min(this.initial.maxVaultSlots(), (int) Math.round(v))));
 
         // Vault scope toggle (full panel width)
         this.addRenderableWidget(Button.builder(
-                Component.translatable("screen.time_retrieval.vault_scope", this.vaultScope.name()),
-                btn -> {
-                    this.vaultScope = (this.vaultScope == VaultScope.PER_PLAYER) ? VaultScope.SHARED : VaultScope.PER_PLAYER;
-                    btn.setMessage(Component.translatable("screen.time_retrieval.vault_scope", this.vaultScope.name()));
-                }
-        ).bounds(this.panelLeft, this.top + 106, this.panelWidth, 20).build());
+                        Component.translatable("screen.time_retrieval.vault_scope", this.vaultScope.name()), btn -> {
+                            this.vaultScope = (this.vaultScope == VaultScope.PER_PLAYER)
+                                    ? VaultScope.SHARED
+                                    : VaultScope.PER_PLAYER;
+                            btn.setMessage(Component.translatable(
+                                    "screen.time_retrieval.vault_scope", this.vaultScope.name()));
+                        })
+                .bounds(this.panelLeft, this.top + 106, this.panelWidth, 20)
+                .build());
 
         // Save settings (left half)
-        this.addRenderableWidget(Button.builder(
-                Component.translatable("screen.time_retrieval.save_settings"),
-                btn -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.time_retrieval.save_settings"), btn -> {
                     PacketDistributor.sendToServer(new UpdateSettingsPayload(
-                            this.initialBudgetMinutes, this.shiftMinutes, this.voteSeconds, this.vaultSlots, this.vaultScope.name()
-                    ));
+                            this.initialBudgetMinutes,
+                            this.shiftMinutes,
+                            this.voteSeconds,
+                            this.vaultSlots,
+                            this.vaultScope.name()));
                     this.onClose();
-                }
-        ).bounds(this.panelLeft, this.top + 132, halfBtn, 20).build());
+                })
+                .bounds(this.panelLeft, this.top + 132, halfBtn, 20)
+                .build());
 
         // Enter Game (right half)
-        Button joinBtn = Button.builder(
-                Component.translatable("screen.time_retrieval.join_game"),
-                btn -> {
+        Button joinBtn = Button.builder(Component.translatable("screen.time_retrieval.join_game"), btn -> {
                     PacketDistributor.sendToServer(new LobbyActionPayload(LobbyActionPayload.Action.JOIN_GAME));
                     this.onClose();
-                }
-        ).bounds(this.panelLeft + halfBtn + 4, this.top + 132, this.panelWidth - halfBtn - 4, 20).build();
+                })
+                .bounds(this.panelLeft + halfBtn + 4, this.top + 132, this.panelWidth - halfBtn - 4, 20)
+                .build();
         joinBtn.active = !this.initial.isSingleServer();
         this.addRenderableWidget(joinBtn);
 
@@ -109,27 +127,21 @@ public class LobbySettingsScreen extends Screen {
                 ? Component.translatable("screen.time_retrieval.force_restart_game", this.initial.activePlayersCount())
                 : Component.translatable("screen.time_retrieval.restart_game");
 
-        Button restartBtn = Button.builder(
-                restartLabel,
-                btn -> {
+        Button restartBtn = Button.builder(restartLabel, btn -> {
                     LobbyActionPayload.Action action = (!canRestartNormally && this.initial.canForceRestart())
                             ? LobbyActionPayload.Action.FORCE_RESTART_GAME
                             : LobbyActionPayload.Action.RESTART_GAME;
                     PacketDistributor.sendToServer(new LobbyActionPayload(action));
                     this.onClose();
-                }
-        ).bounds(this.panelLeft, this.top + 158, this.panelWidth, 20).build();
+                })
+                .bounds(this.panelLeft, this.top + 158, this.panelWidth, 20)
+                .build();
         restartBtn.active = canRestart;
         this.addRenderableWidget(restartBtn);
     }
 
     private void addNumberRow(
-            int x,
-            int y,
-            boolean allowDecimal,
-            double initialValue,
-            java.util.function.DoubleConsumer setter
-    ) {
+            int x, int y, boolean allowDecimal, double initialValue, java.util.function.DoubleConsumer setter) {
         EditBox box = new EditBox(this.font, x, y, INPUT_WIDTH, 20, Component.empty());
         String initialText = (allowDecimal && initialValue % 1.0 != 0.0)
                 ? String.valueOf(initialValue)
@@ -161,14 +173,33 @@ public class LobbySettingsScreen extends Screen {
 
         int cx = this.width / 2;
         graphics.drawCenteredString(this.font, this.title, cx, this.top - 16, 0xFFFFFF);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_n", this.initialBudgetMinutes), this.panelLeft, this.top + 6, 0xFFE0E0E0);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_m", this.shiftMinutes), this.panelLeft, this.top + 32, 0xFFE0E0E0);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_vote", this.voteSeconds), this.panelLeft, this.top + 58, 0xFFE0E0E0);
-        graphics.drawString(this.font, Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots), this.panelLeft, this.top + 84, 0xFFE0E0E0);
+        graphics.drawString(
+                this.font,
+                Component.translatable("screen.time_retrieval.label_n", this.initialBudgetMinutes),
+                this.panelLeft,
+                this.top + 6,
+                0xFFE0E0E0);
+        graphics.drawString(
+                this.font,
+                Component.translatable("screen.time_retrieval.label_m", this.shiftMinutes),
+                this.panelLeft,
+                this.top + 32,
+                0xFFE0E0E0);
+        graphics.drawString(
+                this.font,
+                Component.translatable("screen.time_retrieval.label_vote", this.voteSeconds),
+                this.panelLeft,
+                this.top + 58,
+                0xFFE0E0E0);
+        graphics.drawString(
+                this.font,
+                Component.translatable("screen.time_retrieval.label_vault_slots", this.vaultSlots),
+                this.panelLeft,
+                this.top + 84,
+                0xFFE0E0E0);
 
-        String statusText = this.initial.settingsUnlocked()
-                ? "Unlocked for everyone"
-                : "Admin only (until 1st restart)";
+        String statusText =
+                this.initial.settingsUnlocked() ? "Unlocked for everyone" : "Admin only (until 1st restart)";
         graphics.drawCenteredString(this.font, Component.literal(statusText), cx, this.top + 184, 0xAAAAAA);
     }
 

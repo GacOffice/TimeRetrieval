@@ -20,7 +20,8 @@ public class TimeVaultMenu extends AbstractContainerMenu {
     private final int rows;
     private final boolean shared;
 
-    public static TimeVaultMenu createServer(int containerId, Inventory playerInventory, TimeLoopWorldData data, UUID playerId) {
+    public static TimeVaultMenu createServer(
+            int containerId, Inventory playerInventory, TimeLoopWorldData data, UUID playerId) {
         int slotCount = Math.max(1, data.vaultSlots);
         boolean shared = data.vaultScope == VaultScope.SHARED;
         Container backing = new SavedDataVaultContainer(data, playerId, slotCount);
@@ -33,7 +34,8 @@ public class TimeVaultMenu extends AbstractContainerMenu {
         return new TimeVaultMenu(containerId, playerInventory, new SimpleContainer(slotCount), slotCount, shared);
     }
 
-    public TimeVaultMenu(int containerId, Inventory playerInventory, Container vaultContainer, int slotCount, boolean shared) {
+    public TimeVaultMenu(
+            int containerId, Inventory playerInventory, Container vaultContainer, int slotCount, boolean shared) {
         super(ModMenus.TIME_VAULT.get(), containerId);
         this.vaultContainer = vaultContainer;
         this.slotCount = slotCount;

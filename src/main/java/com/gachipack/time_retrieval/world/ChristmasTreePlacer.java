@@ -23,8 +23,7 @@ import org.slf4j.Logger;
 public final class ChristmasTreePlacer {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private ChristmasTreePlacer() {
-    }
+    private ChristmasTreePlacer() {}
 
     public static void clearDoorArea(ServerLevel level, BlockPos origin, Direction facing) {
         Direction right = facing.getClockWise();
@@ -62,13 +61,13 @@ public final class ChristmasTreePlacer {
         int height = 21;
         BlockState trunk = Blocks.SPRUCE_LOG.defaultBlockState();
         BlockState leaves = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true);
-        BlockState[] ornaments = new BlockState[]{
-                Blocks.RED_WOOL.defaultBlockState(),
-                Blocks.GOLD_BLOCK.defaultBlockState(),
-                Blocks.BLUE_CONCRETE.defaultBlockState(),
-                Blocks.WHITE_CONCRETE.defaultBlockState(),
-                Blocks.GLOWSTONE.defaultBlockState(),
-                Blocks.EMERALD_BLOCK.defaultBlockState()
+        BlockState[] ornaments = new BlockState[] {
+            Blocks.RED_WOOL.defaultBlockState(),
+            Blocks.GOLD_BLOCK.defaultBlockState(),
+            Blocks.BLUE_CONCRETE.defaultBlockState(),
+            Blocks.WHITE_CONCRETE.defaultBlockState(),
+            Blocks.GLOWSTONE.defaultBlockState(),
+            Blocks.EMERALD_BLOCK.defaultBlockState()
         };
 
         // Sturdy 3x3 base trunk fading to 1x1 upward
@@ -132,16 +131,16 @@ public final class ChristmasTreePlacer {
         level.setBlock(top.above(1).west(), Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
 
         // Snow blanket + gift boxes around the base
-        BlockState[] giftColors = new BlockState[]{
-                Blocks.RED_CONCRETE.defaultBlockState(),
-                Blocks.LIME_CONCRETE.defaultBlockState(),
-                Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState(),
-                Blocks.YELLOW_CONCRETE.defaultBlockState(),
-                Blocks.MAGENTA_CONCRETE.defaultBlockState()
+        BlockState[] giftColors = new BlockState[] {
+            Blocks.RED_CONCRETE.defaultBlockState(),
+            Blocks.LIME_CONCRETE.defaultBlockState(),
+            Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState(),
+            Blocks.YELLOW_CONCRETE.defaultBlockState(),
+            Blocks.MAGENTA_CONCRETE.defaultBlockState()
         };
         int[][] gifts = {
-                {-3, 0, 2}, {3, 0, 2}, {-2, 0, -3}, {2, 0, -3},
-                {4, 0, -1}, {-4, 0, -1}, {0, 0, 4}, {0, 0, -4}
+            {-3, 0, 2}, {3, 0, 2}, {-2, 0, -3}, {2, 0, -3},
+            {4, 0, -1}, {-4, 0, -1}, {0, 0, 4}, {0, 0, -4}
         };
         for (int i = 0; i < gifts.length; i++) {
             BlockPos gPos = base.offset(gifts[i][0], gifts[i][1], gifts[i][2]);

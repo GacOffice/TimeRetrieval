@@ -8,12 +8,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 public record UpdateSettingsPayload(
-        double initialBudgetMinutes,
-        double shiftMinutes,
-        int voteSeconds,
-        int vaultSlots,
-        String vaultScope
-) implements CustomPacketPayload {
+        double initialBudgetMinutes, double shiftMinutes, int voteSeconds, int vaultSlots, String vaultScope)
+        implements CustomPacketPayload {
     public static final Type<UpdateSettingsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrival.MODID, "update_settings"));
 
@@ -26,13 +22,7 @@ public record UpdateSettingsPayload(
                 buf.writeUtf(p.vaultScope);
             },
             buf -> new UpdateSettingsPayload(
-                    buf.readDouble(),
-                    buf.readDouble(),
-                    buf.readVarInt(),
-                    buf.readVarInt(),
-                    buf.readUtf()
-            )
-    );
+                    buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readUtf()));
 
     public VaultScope scopeEnum() {
         return VaultScope.fromName(this.vaultScope);

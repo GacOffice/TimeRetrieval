@@ -43,7 +43,7 @@ public class ColumnZone implements TimeZone {
         tag.putInt("minZ", this.minZ);
         tag.putInt("maxZ", this.maxZ);
 
-        return  tag;
+        return tag;
     }
 
     @Override

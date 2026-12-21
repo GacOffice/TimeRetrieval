@@ -1,7 +1,6 @@
 package com.gachipack.time_retrieval.block;
 
 import com.gachipack.time_retrieval.registry.ModBlocks;
-import com.gachipack.time_retrieval.registry.ModBlockEntities;
 import com.gachipack.time_retrieval.timeloop.TimeLoopWorldData;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -32,9 +31,8 @@ public class DoorControllerBlock extends BaseEntityBlock {
 
     public DoorControllerBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any()
-                .setValue(FACING, Direction.SOUTH)
-                .setValue(STAGE, 0));
+        this.registerDefaultState(
+                this.stateDefinition.any().setValue(FACING, Direction.SOUTH).setValue(STAGE, 0));
     }
 
     @Override
@@ -58,7 +56,14 @@ public class DoorControllerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack,
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hitResult) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof DoorControllerBlockEntity controller) {
@@ -79,12 +84,19 @@ public class DoorControllerBlock extends BaseEntityBlock {
             for (int h = 0; h < 6; h++) {
                 BlockPos pos = origin.relative(right, w).above(h);
                 if (w == 0 && h == 0) {
-                    level.setBlock(pos, ModBlocks.DOOR_CONTROLLER.get().defaultBlockState()
-                            .setValue(FACING, horizontalFacing)
-                            .setValue(STAGE, 0), Block.UPDATE_ALL);
+                    level.setBlock(
+                            pos,
+                            ModBlocks.DOOR_CONTROLLER
+                                    .get()
+                                    .defaultBlockState()
+                                    .setValue(FACING, horizontalFacing)
+                                    .setValue(STAGE, 0),
+                            Block.UPDATE_ALL);
                 } else {
-                    level.setBlock(pos, ModBlocks.DOOR_PART.get().defaultBlockState()
-                            .setValue(FACING, horizontalFacing), Block.UPDATE_ALL);
+                    level.setBlock(
+                            pos,
+                            ModBlocks.DOOR_PART.get().defaultBlockState().setValue(FACING, horizontalFacing),
+                            Block.UPDATE_ALL);
                     BlockEntity be = level.getBlockEntity(pos);
                     if (be instanceof DoorPartBlockEntity part) {
                         part.setMasterPos(origin);

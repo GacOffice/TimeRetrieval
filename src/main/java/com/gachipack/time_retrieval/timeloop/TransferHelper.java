@@ -10,11 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 
 public final class TransferHelper {
-    private TransferHelper() {
-    }
+    private TransferHelper() {}
 
     public static void sendToLobby(ServerPlayer player) {
         ServerRole role = Config.SERVER_ROLE.get();
@@ -46,9 +44,8 @@ public final class TransferHelper {
             return;
         }
         ResourceLocation dimId = ResourceLocation.tryParse(Config.SINGLE_SERVER_LOBBY_DIM.get());
-        ServerLevel target = dimId != null
-                ? server.getLevel(ResourceKey.create(Registries.DIMENSION, dimId))
-                : server.overworld();
+        ServerLevel target =
+                dimId != null ? server.getLevel(ResourceKey.create(Registries.DIMENSION, dimId)) : server.overworld();
         if (target == null) {
             target = server.overworld();
         }
@@ -58,8 +55,7 @@ public final class TransferHelper {
                 target.getSharedSpawnPos().getY(),
                 target.getSharedSpawnPos().getZ() + 0.5,
                 player.getYRot(),
-                player.getXRot()
-        );
+                player.getXRot());
         player.sendSystemMessage(Component.translatable("message.time_retrieval.returned_to_lobby_local"));
     }
 }

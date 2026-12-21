@@ -13,13 +13,16 @@ public final class ModBlockEntities {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TimeRetrival.MODID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorControllerBlockEntity>> DOOR_CONTROLLER =
-            BLOCK_ENTITIES.register("door_controller", () ->
-                    BlockEntityType.Builder.of(DoorControllerBlockEntity::new, ModBlocks.DOOR_CONTROLLER.get()).build(null));
+            BLOCK_ENTITIES.register(
+                    "door_controller",
+                    () -> BlockEntityType.Builder.of(DoorControllerBlockEntity::new, ModBlocks.DOOR_CONTROLLER.get())
+                            .build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorPartBlockEntity>> DOOR_PART =
-            BLOCK_ENTITIES.register("door_part", () ->
-                    BlockEntityType.Builder.of(DoorPartBlockEntity::new, ModBlocks.DOOR_PART.get()).build(null));
+            BLOCK_ENTITIES.register(
+                    "door_part",
+                    () -> BlockEntityType.Builder.of(DoorPartBlockEntity::new, ModBlocks.DOOR_PART.get())
+                            .build(null));
 
-    private ModBlockEntities() {
-    }
+    private ModBlockEntities() {}
 }

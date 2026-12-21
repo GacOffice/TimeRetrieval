@@ -44,17 +44,12 @@ public class DoorControllerBlockEntity extends BlockEntity {
         int keyBit = keyBitFor(held.getItem());
         if (keyBit == 0) {
             player.sendSystemMessage(Component.translatable(
-                    "message.time_retrieval.door_progress",
-                    getInsertedCount(),
-                    missingKeysSummary()
-            ));
+                    "message.time_retrieval.door_progress", getInsertedCount(), missingKeysSummary()));
             return;
         }
         if ((this.insertedMask & keyBit) != 0) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.time_retrieval.door_key_already_inserted",
-                    held.getHoverName()
-            ));
+            player.sendSystemMessage(
+                    Component.translatable("message.time_retrieval.door_key_already_inserted", held.getHoverName()));
             return;
         }
 
@@ -67,12 +62,20 @@ public class DoorControllerBlockEntity extends BlockEntity {
 
         BlockState current = getBlockState();
         if (current.hasProperty(DoorControllerBlock.STAGE)) {
-            serverLevel.setBlock(this.worldPosition, current.setValue(DoorControllerBlock.STAGE, count), Block.UPDATE_ALL);
+            serverLevel.setBlock(
+                    this.worldPosition, current.setValue(DoorControllerBlock.STAGE, count), Block.UPDATE_ALL);
         }
         setChanged();
 
-        serverLevel.playSound(null, this.worldPosition, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.85F + count * 0.1F);
-        serverLevel.playSound(null, this.worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.9F, 1.0F + count * 0.1F);
+        serverLevel.playSound(
+                null, this.worldPosition, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.85F + count * 0.1F);
+        serverLevel.playSound(
+                null,
+                this.worldPosition,
+                SoundEvents.EXPERIENCE_ORB_PICKUP,
+                SoundSource.BLOCKS,
+                0.9F,
+                1.0F + count * 0.1F);
 
         if ((this.insertedMask & ALL_KEYS_MASK) == ALL_KEYS_MASK) {
             Direction facing = current.hasProperty(DoorControllerBlock.FACING)
@@ -81,11 +84,7 @@ public class DoorControllerBlockEntity extends BlockEntity {
             TimeRetrival.controller().triggerVictory(serverLevel, this.worldPosition, facing);
         } else {
             player.sendSystemMessage(Component.translatable(
-                    "message.time_retrieval.door_key_inserted",
-                    held.getHoverName(),
-                    count,
-                    missingKeysSummary()
-            ));
+                    "message.time_retrieval.door_key_inserted", held.getHoverName(), count, missingKeysSummary()));
         }
     }
 
@@ -99,10 +98,14 @@ public class DoorControllerBlockEntity extends BlockEntity {
 
     private String missingKeysSummary() {
         List<String> missing = new ArrayList<>();
-        if ((this.insertedMask & (1 << 0)) == 0) missing.add(ModItems.FROST_KEY.get().getDescription().getString());
-        if ((this.insertedMask & (1 << 1)) == 0) missing.add(ModItems.BELL_KEY.get().getDescription().getString());
-        if ((this.insertedMask & (1 << 2)) == 0) missing.add(ModItems.STAR_KEY.get().getDescription().getString());
-        if ((this.insertedMask & (1 << 3)) == 0) missing.add(ModItems.GRINCH_VICTORY_KEY.get().getDescription().getString());
+        if ((this.insertedMask & (1 << 0)) == 0)
+            missing.add(ModItems.FROST_KEY.get().getDescription().getString());
+        if ((this.insertedMask & (1 << 1)) == 0)
+            missing.add(ModItems.BELL_KEY.get().getDescription().getString());
+        if ((this.insertedMask & (1 << 2)) == 0)
+            missing.add(ModItems.STAR_KEY.get().getDescription().getString());
+        if ((this.insertedMask & (1 << 3)) == 0)
+            missing.add(ModItems.GRINCH_VICTORY_KEY.get().getDescription().getString());
         return missing.isEmpty() ? "-" : String.join(", ", missing);
     }
 
