@@ -90,10 +90,14 @@ public final class TimeLoopController {
             data.setDirty();
         }
 
+        if (data.phase == LoopPhase.FIRST_SPRINT) {
+            data.phase = LoopPhase.RUNNING;
+        }
         // Auto-start the loop when players first enter the GAME world while IDLE
         if (data.phase == LoopPhase.IDLE) {
             LobbyState lobby = this.sharedState.readLobbyState();
             startRun(
+                    LoopPhase.FIRST_SPRINT,
                     server,
                     lobby.initialBudgetMinutes,
                     lobby.shiftMinutes,
@@ -229,13 +233,14 @@ public final class TimeLoopController {
         return true;
     }
 
-    public boolean startRun(MinecraftServer server, double initialBudgetMinutes, double shiftMinutes) {
+    public boolean startRun(LoopPhase phase, MinecraftServer server, double initialBudgetMinutes, double shiftMinutes) {
         LobbyState lobby = this.sharedState.readLobbyState();
         return startRun(
-                server, initialBudgetMinutes, shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
+                phase, server, initialBudgetMinutes, shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
     }
 
     public boolean startRun(
+            LoopPhase phase,
             MinecraftServer server,
             double initialBudgetMinutes,
             double shiftMinutes,
@@ -256,12 +261,12 @@ public final class TimeLoopController {
             return false;
         }
 
-        data.phase = LoopPhase.RUNNING;
+        data.phase = phase; // LoopPhase.RUNNING
         data.paused = false;
         data.initialBudgetMinutes = initialBudgetMinutes;
         data.shiftMinutes = shiftMinutes;
-        data.voteSeconds = Math.max(10, voteSeconds);
-        data.vaultSlots = Math.max(1, Math.min(Config.MAX_VAULT_SLOTS.get(), vaultSlots));
+        data.voteSeconds = voteSeconds;
+        data.vaultSlots = vaultSlots;
         data.vaultScope = vaultScope != null ? vaultScope : VaultScope.PER_PLAYER;
         data.settingsLockedForRun = true;
         data.currentBudgetTicks = minutesToTicks(initialBudgetMinutes);
@@ -350,14 +355,14 @@ public final class TimeLoopController {
         spawnNpcNear(level, doorOrigin, doorFacing, NpcRole.RESTART_VOTE, 3);
         ensureNpcNear(level, doorOrigin, doorFacing, NpcRole.RETURN_TO_LOBBY, -3);
 
-        GameState gs = this.sharedState.readGameState();
+        GameState gameState = this.sharedState.readGameState();
         this.sharedState.updateGameSnapshot(
                 data.phase.name(),
                 data.activePlayers,
                 true,
-                gs.restartsCompleted,
-                gs.completedRuns + 1,
-                gs.lastHandledRestartRequestId,
+                gameState.restartsCompleted,
+                gameState.completedRuns + 1,
+                gameState.lastHandledRestartRequestId,
                 "");
 
         sendTitle(
@@ -638,7 +643,7 @@ public final class TimeLoopController {
         this.bridge.clear(server);
 
         if (role == ServerRole.SINGLE_SERVER) {
-            GameState gs = this.sharedState.readGameState();
+            GameState gameState = this.sharedState.readGameState();
             data.activePlayers.clear();
             for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
                 TransferHelper.sendToLobby(player);
@@ -648,9 +653,9 @@ public final class TimeLoopController {
                     data.phase.name(),
                     data.activePlayers,
                     false,
-                    gs.restartsCompleted + 1,
-                    gs.completedRuns,
-                    gs.lastHandledRestartRequestId,
+                    gameState.restartsCompleted + 1,
+                    gameState.completedRuns,
+                    gameState.lastHandledRestartRequestId,
                     "");
             this.sharedState.syncLobbySettingsUnlock();
             broadcastMessage(server, Component.translatable("message.time_retrieval.single_server_reset_complete"));
@@ -660,15 +665,15 @@ public final class TimeLoopController {
 
         // GAME server two-server flow:
         // 1. Update game_state.json (restartsCompleted++, empty activePlayers) so LOBBY unlocks settings.
-        GameState gs = this.sharedState.readGameState();
+        GameState gameState = this.sharedState.readGameState();
         data.activePlayers.clear();
         this.sharedState.updateGameSnapshot(
                 "TRANSFERRING_SHUTDOWN",
                 data.activePlayers,
                 false,
-                gs.restartsCompleted + 1,
-                gs.completedRuns,
-                gs.lastHandledRestartRequestId,
+                gameState.restartsCompleted + 1,
+                gameState.completedRuns,
+                gameState.lastHandledRestartRequestId,
                 "");
 
         // 2. Write regenerate_world.flag so start.bat / start.sh wipes and recreates world on exit.
@@ -769,7 +774,7 @@ public final class TimeLoopController {
     }
 
     private void updateBossBar(MinecraftServer server, TimeLoopWorldData data) {
-        if (data.phase == LoopPhase.IDLE) {
+        if (data.phase == LoopPhase.IDLE || data.phase == LoopPhase.FIRST_SPRINT) {
             this.bossBar.setVisible(false);
             return;
         }

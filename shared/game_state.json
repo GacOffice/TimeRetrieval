@@ -1,10 +1,10 @@
 {
-  "phase": "RUNNING",
+  "phase": "FIRST_SPRINT",
   "activePlayers": [],
   "completedRuns": 0,
-  "restartsCompleted": 4,
-  "lastHandledRestartRequestId": 0,
+  "restartsCompleted": 8,
+  "lastHandledRestartRequestId": 2,
   "victoryReached": false,
   "lastError": "",
-  "updatedAtEpochMs": 1797888157207
+  "updatedAtEpochMs": 1798490373803
 }

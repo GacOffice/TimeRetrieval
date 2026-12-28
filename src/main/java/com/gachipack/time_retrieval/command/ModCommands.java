@@ -5,6 +5,7 @@ import com.gachipack.time_retrieval.block.DoorControllerBlock;
 import com.gachipack.time_retrieval.entity.NpcRole;
 import com.gachipack.time_retrieval.network.ModNetwork;
 import com.gachipack.time_retrieval.registry.ModItems;
+import com.gachipack.time_retrieval.timeloop.LoopPhase;
 import com.gachipack.time_retrieval.timeloop.TimeLoopController;
 import com.gachipack.time_retrieval.timeloop.TimeLoopWorldData;
 import com.gachipack.time_retrieval.timeloop.TransferHelper;
@@ -85,7 +86,7 @@ public final class ModCommands {
                         .executes(ctx -> {
                             var lobby = controller.sharedState().readLobbyState();
                             return controller.startRun(
-                                            ctx.getSource().getServer(), lobby.initialBudgetMinutes, lobby.shiftMinutes)
+                                LoopPhase.FIRST_SPRINT, ctx.getSource().getServer(), lobby.initialBudgetMinutes, lobby.shiftMinutes)
                                     ? 1
                                     : 0;
                         })
@@ -95,7 +96,7 @@ public final class ModCommands {
                                             int n = IntegerArgumentType.getInteger(ctx, "initialBudgetMinutes");
                                             int m = IntegerArgumentType.getInteger(ctx, "shiftMinutes");
                                             return controller.startRun(
-                                                            ctx.getSource().getServer(), n, m)
+                                                            LoopPhase.FIRST_SPRINT, ctx.getSource().getServer(), n, m)
                                                     ? 1
                                                     : 0;
                                         }))))
