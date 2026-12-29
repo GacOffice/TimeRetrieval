@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "time_retrieval:block/grinch_altar_top",
+    "side": "time_retrieval:block/grinch_altar_side",
+    "bottom": "time_retrieval:block/grinch_altar_bottom"
+  }
+}

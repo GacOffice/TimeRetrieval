@@ -2,7 +2,7 @@
 set -euo pipefail
 
 WORLD_DIR="world"
-FLAG_FILE="regenerate_world.flag"
+FLAG_FILE="../shared/regenerate_world.flag"
 SERVER_CMD=(java -Xmx4G -jar neoforge-server.jar --nogui)
 
 while true; do

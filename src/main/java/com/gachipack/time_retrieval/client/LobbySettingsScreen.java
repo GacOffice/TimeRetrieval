@@ -3,6 +3,7 @@ package com.gachipack.time_retrieval.client;
 import com.gachipack.time_retrieval.network.LobbyActionPayload;
 import com.gachipack.time_retrieval.network.OpenSettingsPayload;
 import com.gachipack.time_retrieval.network.UpdateSettingsPayload;
+import com.gachipack.time_retrieval.sync.LoopLimits;
 import com.gachipack.time_retrieval.sync.VaultScope;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -69,9 +70,13 @@ public class LobbySettingsScreen extends Screen {
                 this.top,
                 true,
                 this.initialBudgetMinutes,
-                v -> this.initialBudgetMinutes = Math.max(0.1, v));
+                v -> this.initialBudgetMinutes = Math.max(LoopLimits.MIN_MINUTES, v));
         addNumberRow(
-                this.inputX, this.top + ROW_HEIGHT, true, this.shiftMinutes, v -> this.shiftMinutes = Math.max(0.1, v));
+                this.inputX,
+                this.top + ROW_HEIGHT,
+                true,
+                this.shiftMinutes,
+                v -> this.shiftMinutes = Math.max(LoopLimits.MIN_MINUTES, v));
         addNumberRow(
                 this.inputX,
                 this.top + ROW_HEIGHT * 2,

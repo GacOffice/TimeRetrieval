@@ -1,6 +1,7 @@
 package com.gachipack.time_retrieval.world;
 
 import com.gachipack.time_retrieval.Config;
+import com.gachipack.time_retrieval.block.DoorControllerBlock;
 import com.mojang.logging.LogUtils;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -26,13 +27,7 @@ public final class ChristmasTreePlacer {
     private ChristmasTreePlacer() {}
 
     public static void clearDoorArea(ServerLevel level, BlockPos origin, Direction facing) {
-        Direction right = facing.getClockWise();
-        for (int w = -2; w <= 2; w++) {
-            for (int h = 0; h < 6; h++) {
-                BlockPos pos = origin.relative(right, w).above(h);
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            }
-        }
+        DoorControllerBlock.disassembleMultiblock(level, origin, facing, null);
     }
 
     public static boolean placeVictoryTree(ServerLevel level, BlockPos origin, Direction facing) {

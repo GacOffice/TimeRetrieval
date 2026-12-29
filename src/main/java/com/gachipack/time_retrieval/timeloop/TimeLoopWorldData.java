@@ -1,10 +1,13 @@
 package com.gachipack.time_retrieval.timeloop;
 
 import com.gachipack.time_retrieval.Config;
+import com.gachipack.time_retrieval.dungeon.DungeonSite;
 import com.gachipack.time_retrieval.sync.LoopLimits;
 import com.gachipack.time_retrieval.sync.VaultScope;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -70,6 +73,9 @@ public final class TimeLoopWorldData extends SavedData {
     public final Map<UUID, NonNullList<ItemStack>> playerVaults = new HashMap<>();
     public NonNullList<ItemStack> sharedVault = NonNullList.withSize(1, ItemStack.EMPTY);
 
+    // The 5 festive dungeons (3 key dungeons + 2 Grinch summon dungeons).
+    public final List<DungeonSite> dungeons = new ArrayList<>();
+
     public static TimeLoopWorldData get(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         return overworld.getDataStorage().computeIfAbsent(FACTORY, FILE_NAME);
@@ -128,6 +134,7 @@ public final class TimeLoopWorldData extends SavedData {
         this.votes.clear();
         this.playerVaults.clear();
         this.sharedVault = NonNullList.withSize(Math.max(1, this.vaultSlots), ItemStack.EMPTY);
+        this.dungeons.clear();
         this.setDirty();
     }
 
@@ -180,6 +187,12 @@ public final class TimeLoopWorldData extends SavedData {
         }
         tag.put("PlayerVaults", playerVaultList);
         tag.put("SharedVault", saveItemList(this.sharedVault, registries));
+
+        ListTag dungeonList = new ListTag();
+        for (DungeonSite site : this.dungeons) {
+            dungeonList.add(site.save());
+        }
+        tag.put("Dungeons", dungeonList);
 
         return tag;
     }
@@ -242,6 +255,11 @@ public final class TimeLoopWorldData extends SavedData {
             }
         }
         data.sharedVault = loadItemList(tag.getList("SharedVault", Tag.TAG_COMPOUND), data.vaultSlots, registries);
+
+        ListTag dungeonList = tag.getList("Dungeons", Tag.TAG_COMPOUND);
+        for (Tag raw : dungeonList) {
+            data.dungeons.add(DungeonSite.load((CompoundTag) raw));
+        }
 
         return data;
     }

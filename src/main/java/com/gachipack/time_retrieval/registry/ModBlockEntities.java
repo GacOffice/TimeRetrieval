@@ -1,6 +1,6 @@
 package com.gachipack.time_retrieval.registry;
 
-import com.gachipack.time_retrieval.TimeRetrival;
+import com.gachipack.time_retrieval.TimeRetrieval;
 import com.gachipack.time_retrieval.block.DoorControllerBlockEntity;
 import com.gachipack.time_retrieval.block.DoorPartBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -10,7 +10,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TimeRetrival.MODID);
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TimeRetrieval.MODID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorControllerBlockEntity>> DOOR_CONTROLLER =
             BLOCK_ENTITIES.register(

@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "time_retrieval:block/time_vault"
+    "particle": "time_retrieval:block/time_vault_side",
+    "north": "time_retrieval:block/time_vault_front",
+    "south": "time_retrieval:block/time_vault_front",
+    "east": "time_retrieval:block/time_vault_side",
+    "west": "time_retrieval:block/time_vault_side",
+    "up": "time_retrieval:block/time_vault_top",
+    "down": "time_retrieval:block/time_vault_side"
   }
 }

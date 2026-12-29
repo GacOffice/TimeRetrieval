@@ -1,6 +1,6 @@
 package com.gachipack.time_retrieval.entity;
 
-import com.gachipack.time_retrieval.TimeRetrival;
+import com.gachipack.time_retrieval.TimeRetrieval;
 import com.gachipack.time_retrieval.network.ModNetwork;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -80,9 +80,10 @@ public class LoopNpcEntity extends PathfinderMob {
         }
         if (!this.level().isClientSide && player instanceof ServerPlayer serverPlayer) {
             switch (getNpcRole()) {
-                case RETURN_TO_LOBBY -> TimeRetrival.controller().onReturnToLobbyRequested(serverPlayer);
-                case RESTART_VOTE -> TimeRetrival.controller().castOrStartRestartVote(serverPlayer);
+                case RETURN_TO_LOBBY -> TimeRetrieval.controller().onReturnToLobbyRequested(serverPlayer);
+                case RESTART_VOTE -> TimeRetrieval.controller().castOrStartRestartVote(serverPlayer);
                 case LOBBY_SETTINGS -> ModNetwork.sendOpenSettingsIfAllowed(serverPlayer);
+                case START_GAME -> TimeRetrieval.controller().onStartGameNpcInteract(serverPlayer);
             }
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide);

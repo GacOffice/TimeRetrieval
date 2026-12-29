@@ -1,6 +1,6 @@
 package com.gachipack.time_retrieval.network;
 
-import com.gachipack.time_retrieval.TimeRetrival;
+import com.gachipack.time_retrieval.TimeRetrieval;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -14,7 +14,7 @@ public record LobbyActionPayload(Action action) implements CustomPacketPayload {
     }
 
     public static final Type<LobbyActionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrival.MODID, "lobby_action"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrieval.MODID, "lobby_action"));
 
     public static final StreamCodec<FriendlyByteBuf, LobbyActionPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> buf.writeEnum(p.action), buf -> new LobbyActionPayload(buf.readEnum(Action.class)));

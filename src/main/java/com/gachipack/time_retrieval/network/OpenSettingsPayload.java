@@ -1,6 +1,6 @@
 package com.gachipack.time_retrieval.network;
 
-import com.gachipack.time_retrieval.TimeRetrival;
+import com.gachipack.time_retrieval.TimeRetrieval;
 import com.gachipack.time_retrieval.sync.VaultScope;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ public record OpenSettingsPayload(
         boolean isSingleServer)
         implements CustomPacketPayload {
     public static final Type<OpenSettingsPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrival.MODID, "open_settings"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrieval.MODID, "open_settings"));
 
     public static final StreamCodec<FriendlyByteBuf, OpenSettingsPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {

@@ -28,6 +28,10 @@ public final class Config {
                     "Port used by ClientboundTransferPacket when transferring players to GAME.")
             .defineInRange("gamePort", 25566, 1, 65535);
 
+    public static final ModConfigSpec.IntValue TARGET_SERVER_PROBE_TIMEOUT_MS = BUILDER.comment(
+                    "TCP reachability check timeout (ms) before transferring players to another server.")
+            .defineInRange("targetServerProbeTimeoutMs", 1500, 200, 10000);
+
     public static final ModConfigSpec.ConfigValue<String> SHARED_DIR = BUILDER.comment(
                     "Directory containing the two single-writer state files (lobby_state.json and game_state.json).")
             .define("sharedDir", "../shared");
@@ -41,28 +45,29 @@ public final class Config {
             .define("gameStateFile", "game_state.json");
 
     public static final ModConfigSpec.ConfigValue<String> REGENERATE_FLAG_FILE = BUILDER.comment(
-                    "Marker file created in the server working directory before shutdown so start.bat/start.sh regenerates the world.")
+                    "Marker file created inside sharedDir (or absolute path) before shutdown so start scripts regenerate the world.")
             .define("regenerateFlagFile", "regenerate_world.flag");
 
     public static final ModConfigSpec.DoubleValue DEFAULT_INITIAL_MINUTES = BUILDER.comment(
                     "Default loop duration N in minutes.")
-            .defineInRange("defaultinitialBudgetMinutes", LoopLimits.DEFAULT_INITIAL_MINUTES, 0, 1440);
+            .defineInRange(
+                    "defaultInitialBudgetMinutes", LoopLimits.DEFAULT_INITIAL_MINUTES, LoopLimits.MIN_MINUTES, 1440);
 
     public static final ModConfigSpec.DoubleValue DEFAULT_SHIFT_MINUTES = BUILDER.comment(
                     "Default post-rewind save shift M in minutes.")
-            .defineInRange("defaultshiftMinutes", LoopLimits.DEFAULT_SHIFT_MINUTES, 0, 1440);
+            .defineInRange("defaultShiftMinutes", LoopLimits.DEFAULT_SHIFT_MINUTES, LoopLimits.MIN_MINUTES, 1440);
 
     public static final ModConfigSpec.IntValue DEFAULT_VOTE_SECONDS = BUILDER.comment(
                     "Default duration of the post-victory restart majority vote in seconds.")
-            .defineInRange("defaultVoteSeconds", LoopLimits.DEFAULT_VOTE_SECONDS, 10, 3600);
+            .defineInRange("defaultVoteSeconds", LoopLimits.DEFAULT_VOTE_SECONDS, LoopLimits.MIN_VOTE_SECONDS, 3600);
 
     public static final ModConfigSpec.IntValue DEFAULT_VAULT_SLOTS = BUILDER.comment(
                     "Default number of persistent vault slots.")
-            .defineInRange("defaultVaultSlots", LoopLimits.DEFAULT_VAULT_SLOTS, 1, 9);
+            .defineInRange("defaultVaultSlots", LoopLimits.DEFAULT_VAULT_SLOTS, LoopLimits.MIN_VAULT_SLOTS, 27);
 
     public static final ModConfigSpec.IntValue MAX_VAULT_SLOTS = BUILDER.comment(
                     "Maximum number of persistent vault slots configurable from the lobby.")
-            .defineInRange("maxVaultSlots", 9, 1, 27);
+            .defineInRange("maxVaultSlots", 9, LoopLimits.MIN_VAULT_SLOTS, 27);
 
     public static final ModConfigSpec.EnumValue<VaultScope> DEFAULT_VAULT_SCOPE = BUILDER.comment(
                     "Default vault scope: PER_PLAYER or SHARED.")
@@ -75,6 +80,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue TRANSFER_WAIT_TIMEOUT_SECONDS = BUILDER.comment(
                     "Maximum seconds to wait for players to disconnect after sending ClientboundTransferPacket before halting the server.")
             .defineInRange("transferWaitTimeoutSeconds", 10, 1, 60);
+
+    public static final ModConfigSpec.BooleanValue AUTO_PLACE_DOOR_ON_START = BUILDER.comment(
+                    "Automatically place the 5x1x6 multiblock starting door near spawn on fresh GAME / SINGLE_SERVER worlds.")
+            .define("autoPlaceDoorOnStart", true);
 
     public static final ModConfigSpec.ConfigValue<String> CHRISTMAS_TREE_TEMPLATE = BUILDER.comment(
                     "Structure template ResourceLocation to place on victory (falls back to huge procedural tree if absent).")

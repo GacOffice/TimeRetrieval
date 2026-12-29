@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set WORLD_DIR=world
-set FLAG_FILE=regenerate_world.flag
+set FLAG_FILE=..\shared\regenerate_world.flag
 set SERVER_CMD=java -Xmx4G -jar neoforge-server.jar --nogui
 
 :loop

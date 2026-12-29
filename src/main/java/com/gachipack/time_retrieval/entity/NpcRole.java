@@ -3,7 +3,8 @@ package com.gachipack.time_retrieval.entity;
 public enum NpcRole {
     RETURN_TO_LOBBY("entity.time_retrieval.npc.return_lobby"),
     RESTART_VOTE("entity.time_retrieval.npc.restart_vote"),
-    LOBBY_SETTINGS("entity.time_retrieval.npc.lobby_settings");
+    LOBBY_SETTINGS("entity.time_retrieval.npc.lobby_settings"),
+    START_GAME("entity.time_retrieval.npc.start_game");
 
     private final String translationKey;
 

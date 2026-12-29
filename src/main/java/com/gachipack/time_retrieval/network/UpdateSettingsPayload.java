@@ -1,6 +1,6 @@
 package com.gachipack.time_retrieval.network;
 
-import com.gachipack.time_retrieval.TimeRetrival;
+import com.gachipack.time_retrieval.TimeRetrieval;
 import com.gachipack.time_retrieval.sync.VaultScope;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -11,7 +11,7 @@ public record UpdateSettingsPayload(
         double initialBudgetMinutes, double shiftMinutes, int voteSeconds, int vaultSlots, String vaultScope)
         implements CustomPacketPayload {
     public static final Type<UpdateSettingsPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrival.MODID, "update_settings"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(TimeRetrieval.MODID, "update_settings"));
 
     public static final StreamCodec<FriendlyByteBuf, UpdateSettingsPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {

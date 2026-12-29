@@ -3,6 +3,7 @@ package com.gachipack.time_retrieval.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -41,7 +42,8 @@ public class DoorPartBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        // Rendered as a single unified 5x1x6 multiblock by DoorMultiblockRenderer on DoorControllerBlockEntity
+        return RenderShape.INVISIBLE;
     }
 
     @Override
@@ -68,5 +70,19 @@ public class DoorPartBlock extends BaseEntityBlock {
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level instanceof ServerLevel serverLevel) {
+            if (!DoorControllerBlock.BREAKING_MULTIBLOCK.get()) {
+                BlockEntity be = level.getBlockEntity(pos);
+                if (be instanceof DoorPartBlockEntity part && part.getMasterPos() != null) {
+                    Direction facing = state.hasProperty(FACING) ? state.getValue(FACING) : Direction.SOUTH;
+                    DoorControllerBlock.disassembleMultiblock(serverLevel, part.getMasterPos(), facing, pos);
+                }
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

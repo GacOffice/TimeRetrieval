@@ -31,23 +31,30 @@ public class TimeVaultBlock extends Block {
         return CODEC;
     }
 
+    public static void openVault(ServerPlayer serverPlayer) {
+        if (serverPlayer.getServer() == null) {
+            return;
+        }
+        TimeLoopWorldData data = TimeLoopWorldData.get(serverPlayer.getServer());
+        int slots = Math.max(1, data.vaultSlots);
+        boolean shared = data.vaultScope == VaultScope.SHARED;
+        Component title = Component.translatable(
+                shared ? "container.time_retrieval.vault_shared" : "container.time_retrieval.vault_personal");
+        serverPlayer.openMenu(
+                new SimpleMenuProvider(
+                        (containerId, inv, p) -> TimeVaultMenu.createServer(containerId, inv, data, p.getUUID()),
+                        title),
+                buf -> {
+                    buf.writeVarInt(slots);
+                    buf.writeBoolean(shared);
+                });
+    }
+
     @Override
     protected InteractionResult useWithoutItem(
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer && serverPlayer.getServer() != null) {
-            TimeLoopWorldData data = TimeLoopWorldData.get(serverPlayer.getServer());
-            int slots = Math.max(1, data.vaultSlots);
-            boolean shared = data.vaultScope == VaultScope.SHARED;
-            Component title = Component.translatable(
-                    shared ? "container.time_retrieval.vault_shared" : "container.time_retrieval.vault_personal");
-            serverPlayer.openMenu(
-                    new SimpleMenuProvider(
-                            (containerId, inv, p) -> TimeVaultMenu.createServer(containerId, inv, data, p.getUUID()),
-                            title),
-                    buf -> {
-                        buf.writeVarInt(slots);
-                        buf.writeBoolean(shared);
-                    });
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            openVault(serverPlayer);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

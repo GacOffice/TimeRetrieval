@@ -1,8 +1,11 @@
 package com.gachipack.time_retrieval.timeloop;
 
 import com.gachipack.time_retrieval.Config;
+import com.gachipack.time_retrieval.block.DoorControllerBlock;
+import com.gachipack.time_retrieval.dungeon.DungeonManager;
 import com.gachipack.time_retrieval.entity.LoopNpcEntity;
 import com.gachipack.time_retrieval.entity.NpcRole;
+import com.gachipack.time_retrieval.network.ModNetwork;
 import com.gachipack.time_retrieval.registry.ModEntities;
 import com.gachipack.time_retrieval.sync.GameState;
 import com.gachipack.time_retrieval.sync.LobbyState;
@@ -29,6 +32,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 
@@ -57,7 +61,8 @@ public final class TimeLoopController {
     public void onServerStarted(MinecraftServer server) {
         this.sharedState.initOnServerStart();
         TimeLoopWorldData data = TimeLoopWorldData.get(server);
-        if (Config.SERVER_ROLE.get() == ServerRole.GAME) {
+        ServerRole role = Config.SERVER_ROLE.get();
+        if (role == ServerRole.GAME) {
             // Fresh boot on GAME: ensure activePlayers starts clean in case world persisted without full wipe
             data.activePlayers.clear();
             if (data.phase == LoopPhase.TRANSFERRING_SHUTDOWN || data.phase == LoopPhase.GAME_OVER_WAIT) {
@@ -65,7 +70,29 @@ public final class TimeLoopController {
             }
             pushGameState(data);
         }
+        if ((role == ServerRole.GAME || role == ServerRole.SINGLE_SERVER) && Config.AUTO_PLACE_DOOR_ON_START.get()) {
+            DungeonManager.ensureDungeonTargets(server);
+            if (data.doorOrigin == null) {
+                autoPlaceStartingDoor(server);
+            }
+        }
         updateBossBar(server, data);
+    }
+
+    private void autoPlaceStartingDoor(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        int targetX = spawn.getX();
+        int targetZ = spawn.getZ() + 6;
+        int surfaceY = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, targetX, targetZ);
+        if (surfaceY <= overworld.getMinBuildHeight() + 2) {
+            surfaceY = spawn.getY();
+        }
+        BlockPos origin = new BlockPos(targetX, surfaceY, targetZ);
+        Direction facing = Direction.NORTH; // faces back toward spawn
+        DoorControllerBlock.placeDoorStructure(overworld, origin, facing);
+        ensureNpcNear(overworld, origin, facing, NpcRole.RETURN_TO_LOBBY, -3);
+        LOGGER.info("Auto-placed 5x1x6 starting multiblock door at {}.", origin.toShortString());
     }
 
     public void onServerStopping() {
@@ -90,14 +117,10 @@ public final class TimeLoopController {
             data.setDirty();
         }
 
-        if (data.phase == LoopPhase.FIRST_SPRINT) {
-            data.phase = LoopPhase.RUNNING;
-        }
         // Auto-start the loop when players first enter the GAME world while IDLE
         if (data.phase == LoopPhase.IDLE) {
             LobbyState lobby = this.sharedState.readLobbyState();
             startRun(
-                    LoopPhase.FIRST_SPRINT,
                     server,
                     lobby.initialBudgetMinutes,
                     lobby.shiftMinutes,
@@ -108,6 +131,14 @@ public final class TimeLoopController {
             pushGameState(data);
             updateBossBar(server, data);
         }
+        DungeonManager.grantCompassIfMissing(player);
+    }
+
+    public void onPlayerRespawn(ServerPlayer player) {
+        if (Config.SERVER_ROLE.get() == ServerRole.LOBBY) {
+            return;
+        }
+        DungeonManager.grantCompassIfMissing(player);
     }
 
     public void onPlayerLoggedOut(ServerPlayer player) {
@@ -153,6 +184,39 @@ public final class TimeLoopController {
         return lobby.settingsUnlocked || player.hasPermissions(2);
     }
 
+    public void onStartGameNpcInteract(ServerPlayer player) {
+        if (!canEditLobbySettings(player)) {
+            player.sendSystemMessage(Component.translatable("message.time_retrieval.settings_locked_admin_only"));
+            return;
+        }
+        ServerRole role = Config.SERVER_ROLE.get();
+        if (role == ServerRole.GAME) {
+            player.sendSystemMessage(Component.translatable("message.time_retrieval.already_in_game"));
+            return;
+        }
+        if (role == ServerRole.SINGLE_SERVER) {
+            MinecraftServer server = player.getServer();
+            if (server != null) {
+                TimeLoopWorldData data = TimeLoopWorldData.get(server);
+                if (data.phase == LoopPhase.IDLE) {
+                    LobbyState lobby = this.sharedState.readLobbyState();
+                    startRun(
+                            server,
+                            lobby.initialBudgetMinutes,
+                            lobby.shiftMinutes,
+                            lobby.voteSeconds,
+                            lobby.vaultSlots,
+                            lobby.vaultScope);
+                } else {
+                    player.sendSystemMessage(
+                            Component.translatable("message.time_retrieval.single_server_already_in_game"));
+                }
+            }
+            return;
+        }
+        TransferHelper.sendToGame(player);
+    }
+
     public boolean applyLobbySettings(
             ServerPlayer player,
             double initialBudgetMinutes,
@@ -171,7 +235,10 @@ public final class TimeLoopController {
         lobby.vaultSlots = LoopLimits.clampVaultSlots(vaultSlots, Config.MAX_VAULT_SLOTS.get());
         lobby.vaultScope = vaultScope != null ? vaultScope : VaultScope.PER_PLAYER;
         lobby.configRevision++;
-        this.sharedState.writeLobbyState(lobby);
+        if (!this.sharedState.writeLobbyState(lobby)) {
+            player.sendSystemMessage(Component.translatable("message.time_retrieval.state_write_failed"));
+            return false;
+        }
 
         // In SINGLE_SERVER mode, apply immediately to world data if IDLE
         MinecraftServer server = player.getServer();
@@ -197,13 +264,16 @@ public final class TimeLoopController {
         return true;
     }
 
-    public boolean requestGameRestartFromLobby(ServerPlayer player, boolean force) {
+    /**
+     * Handles restart requests from LOBBY, SINGLE_SERVER, or directly inside GAME (admin-only).
+     */
+    public boolean requestGameRestart(ServerPlayer player, boolean force) {
         ServerRole role = Config.SERVER_ROLE.get();
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return false;
+        }
         if (role == ServerRole.SINGLE_SERVER) {
-            MinecraftServer server = player.getServer();
-            if (server == null) {
-                return false;
-            }
             TimeLoopWorldData data = TimeLoopWorldData.get(server);
             boolean hasActive = !data.activePlayers.isEmpty();
             if (hasActive && !(force && player.hasPermissions(2))) {
@@ -214,7 +284,24 @@ public final class TimeLoopController {
             resetLocalRun(server);
             return true;
         }
+        if (role == ServerRole.GAME) {
+            if (!player.hasPermissions(2)) {
+                player.sendSystemMessage(Component.translatable("message.time_retrieval.restart_game_admin_only"));
+                return false;
+            }
+            TimeLoopWorldData data = TimeLoopWorldData.get(server);
+            if (!data.activePlayers.isEmpty() && !force) {
+                player.sendSystemMessage(Component.translatable(
+                        "message.time_retrieval.restart_blocked_game_hint", data.activePlayers.size()));
+                return false;
+            }
+            broadcastMessage(
+                    server, Component.translatable("message.time_retrieval.game_admin_restart", player.getName()));
+            initiateWorldRestart(server, data, true);
+            return true;
+        }
 
+        // LOBBY server path
         GameState game = this.sharedState.readGameState();
         boolean hasPlayers = game.activePlayers != null && !game.activePlayers.isEmpty();
         if (hasPlayers) {
@@ -228,19 +315,25 @@ public final class TimeLoopController {
         LobbyState lobby = this.sharedState.readLobbyState();
         lobby.restartRequestId++;
         lobby.restartForce = hasPlayers && player.hasPermissions(2);
-        this.sharedState.writeLobbyState(lobby);
-        broadcastMessage(player.getServer(), Component.translatable("message.time_retrieval.restart_requested"));
+        if (!this.sharedState.writeLobbyState(lobby)) {
+            player.sendSystemMessage(Component.translatable("message.time_retrieval.state_write_failed"));
+            return false;
+        }
+        broadcastMessage(server, Component.translatable("message.time_retrieval.restart_requested"));
         return true;
     }
 
-    public boolean startRun(LoopPhase phase, MinecraftServer server, double initialBudgetMinutes, double shiftMinutes) {
+    public boolean requestGameRestartFromLobby(ServerPlayer player, boolean force) {
+        return requestGameRestart(player, force);
+    }
+
+    public boolean startRun(MinecraftServer server, double initialBudgetMinutes, double shiftMinutes) {
         LobbyState lobby = this.sharedState.readLobbyState();
         return startRun(
-                phase, server, initialBudgetMinutes, shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
+                server, initialBudgetMinutes, shiftMinutes, lobby.voteSeconds, lobby.vaultSlots, lobby.vaultScope);
     }
 
     public boolean startRun(
-            LoopPhase phase,
             MinecraftServer server,
             double initialBudgetMinutes,
             double shiftMinutes,
@@ -261,7 +354,7 @@ public final class TimeLoopController {
             return false;
         }
 
-        data.phase = phase; // LoopPhase.RUNNING
+        data.phase = LoopPhase.RUNNING;
         data.paused = false;
         data.initialBudgetMinutes = initialBudgetMinutes;
         data.shiftMinutes = shiftMinutes;
@@ -279,15 +372,14 @@ public final class TimeLoopController {
         data.lastError = "";
         data.clearVote();
         data.setDirty();
+        DungeonManager.ensureDungeonTargets(server);
 
-        broadcastMessage(
-                server,
-                Component.translatable(
-                        "message.time_retrieval.loop_started",
-                        initialBudgetMinutes,
-                        shiftMinutes,
-                        data.vaultSlots,
-                        data.vaultScope.name()));
+        LOGGER.info(
+                "Time loop started: N={}m, M={}m, vault={} ({}).",
+                initialBudgetMinutes,
+                shiftMinutes,
+                data.vaultSlots,
+                data.vaultScope.name());
         if (shiftMinutes >= initialBudgetMinutes) {
             broadcastMessage(server, Component.translatable("message.time_retrieval.warning_m_ge_n"));
         }
@@ -456,6 +548,7 @@ public final class TimeLoopController {
             } else {
                 this.sharedState.syncLobbySettingsUnlock();
             }
+            DungeonManager.tickProximityChecks(server);
         }
 
         if (role == ServerRole.LOBBY) {
@@ -581,6 +674,13 @@ public final class TimeLoopController {
                     return;
                 }
                 data.loopCount++;
+                if (data.loopCount == 1) {
+                    DungeonManager.grantCompassToAll(server);
+                    broadcastMessage(server, Component.translatable("message.time_retrieval.first_loop_lore_chat"));
+                    for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+                        ModNetwork.sendFirstLoopLore(online);
+                    }
+                }
 
                 long oldBudget = data.currentBudgetTicks;
                 if (oldBudget <= shiftTicks) {
@@ -640,7 +740,9 @@ public final class TimeLoopController {
 
     public void initiateWorldRestart(MinecraftServer server, TimeLoopWorldData data, boolean regenerateWorld) {
         ServerRole role = Config.SERVER_ROLE.get();
-        this.bridge.clear(server);
+        if (!data.victoryReached && data.phase != LoopPhase.VICTORY && data.phase != LoopPhase.GAME_OVER_WAIT) {
+            this.bridge.clear(server);
+        }
 
         if (role == ServerRole.SINGLE_SERVER) {
             GameState gameState = this.sharedState.readGameState();
@@ -688,7 +790,7 @@ public final class TimeLoopController {
         data.setDirty();
 
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
-            TransferHelper.sendToLobby(player);
+            TransferHelper.sendToLobbyForced(player);
         }
         updateBossBar(server, data);
     }
@@ -762,19 +864,14 @@ public final class TimeLoopController {
         BlockPos pos = doorOrigin.relative(facing, 3).relative(right, sideOffset);
         LoopNpcEntity npc = ModEntities.LOOP_NPC.get().create(level);
         if (npc != null) {
-            npc.moveTo(
-                    pos.getX() + 0.5,
-                    pos.getY(),
-                    pos.getZ() + 0.5,
-                    facing.getOpposite().toYRot(),
-                    0.0F);
+            npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, facing.toYRot(), 0.0F);
             npc.setNpcRole(role);
             level.addFreshEntity(npc);
         }
     }
 
     private void updateBossBar(MinecraftServer server, TimeLoopWorldData data) {
-        if (data.phase == LoopPhase.IDLE || data.phase == LoopPhase.FIRST_SPRINT) {
+        if (data.phase == LoopPhase.IDLE || (data.phase == LoopPhase.RUNNING && data.loopCount == 0)) {
             this.bossBar.setVisible(false);
             return;
         }

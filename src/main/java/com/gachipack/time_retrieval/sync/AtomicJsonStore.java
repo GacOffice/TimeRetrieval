@@ -12,48 +12,84 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 
 /**
- * Atomic JSON read/write helper using a sibling temp file and atomic rename.
- * Ensures readers never observe partially written JSON files.
+ * Atomic JSON read/write helper using unique sibling temp files, retry backoff on
+ * Windows file locks, and explicit read outcomes so callers never silently reset
+ * persisted counters on transient I/O or JSON errors.
  */
 public final class AtomicJsonStore {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final AtomicLong TEMP_SEQ = new AtomicLong();
+    private static final int[] MOVE_RETRY_DELAYS_MS = {10, 25, 50, 100, 150};
 
     private AtomicJsonStore() {}
 
-    public static <T> T readOrDefault(Path path, Class<T> type, Supplier<T> fallback) {
+    public enum ReadStatus {
+        OK,
+        MISSING,
+        ERROR
+    }
+
+    public record ReadResult<T>(ReadStatus status, T value, String error) {
+        public boolean isOk() {
+            return status == ReadStatus.OK;
+        }
+
+        public boolean isError() {
+            return status == ReadStatus.ERROR;
+        }
+    }
+
+    public static <T> ReadResult<T> read(Path path, Class<T> type, Supplier<T> fallback) {
         if (!Files.exists(path)) {
-            return fallback.get();
+            return new ReadResult<>(ReadStatus.MISSING, fallback.get(), "");
         }
         try {
             String raw = Files.readString(path, StandardCharsets.UTF_8);
             if (raw.isBlank()) {
-                return fallback.get();
+                LOGGER.warn("State file '{}' is blank.", path);
+                return new ReadResult<>(ReadStatus.ERROR, fallback.get(), "File is blank");
             }
             T parsed = GSON.fromJson(raw, type);
-            return parsed != null ? parsed : fallback.get();
+            if (parsed == null) {
+                LOGGER.warn("State file '{}' parsed as null JSON.", path);
+                return new ReadResult<>(ReadStatus.ERROR, fallback.get(), "Parsed JSON was null");
+            }
+            return new ReadResult<>(ReadStatus.OK, parsed, "");
         } catch (Exception ex) {
-            LOGGER.warn("Failed to read state file '{}': {}", path, ex.getMessage());
-            return fallback.get();
+            LOGGER.error("Failed to read state file '{}': {}", path, ex.getMessage());
+            return new ReadResult<>(ReadStatus.ERROR, fallback.get(), ex.getMessage());
         }
+    }
+
+    public static <T> T readOrDefault(Path path, Class<T> type, Supplier<T> fallback) {
+        return read(path, type, fallback).value();
     }
 
     public static boolean writeAtomically(Path path, Object value) {
         Path parent = path.toAbsolutePath().getParent();
+        String tempName = path.getFileName().toString()
+                + "."
+                + ProcessHandle.current().pid()
+                + "."
+                + TEMP_SEQ.incrementAndGet()
+                + "."
+                + System.nanoTime()
+                + ".tmp";
+        Path temp = path.resolveSibling(tempName);
         try {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Path temp = path.resolveSibling(path.getFileName().toString() + ".tmp");
             String json = GSON.toJson(value);
-
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-            try (FileChannel channel = FileChannel.open(
-                    temp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            try (FileChannel channel =
+                    FileChannel.open(temp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
                 ByteBuffer buffer = ByteBuffer.wrap(bytes);
                 while (buffer.hasRemaining()) {
                     channel.write(buffer);
@@ -61,15 +97,43 @@ public final class AtomicJsonStore {
                 channel.force(true);
             }
 
-            try {
-                Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
-            }
+            moveWithRetries(temp, path);
             return true;
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
             LOGGER.error("Failed to atomically write state file '{}': {}", path, ex.getMessage(), ex);
             return false;
+        } finally {
+            try {
+                Files.deleteIfExists(temp);
+            } catch (IOException cleanupEx) {
+                LOGGER.debug("Could not delete temp file '{}': {}", temp, cleanupEx.getMessage());
+            }
         }
+    }
+
+    private static void moveWithRetries(Path temp, Path target) throws IOException {
+        IOException lastError = null;
+        for (int attempt = 0; attempt <= MOVE_RETRY_DELAYS_MS.length; attempt++) {
+            try {
+                try {
+                    Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                return;
+            } catch (IOException ex) {
+                lastError = ex;
+                if (attempt >= MOVE_RETRY_DELAYS_MS.length) {
+                    break;
+                }
+                try {
+                    Thread.sleep(MOVE_RETRY_DELAYS_MS[attempt]);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw ex;
+                }
+            }
+        }
+        throw lastError;
     }
 }

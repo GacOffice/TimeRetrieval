@@ -1,4 +1,6 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "time_retrieval:dungeon_compass"
+  ]
 }

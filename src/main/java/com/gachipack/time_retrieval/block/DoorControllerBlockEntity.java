@@ -1,7 +1,8 @@
 package com.gachipack.time_retrieval.block;
 
-import com.gachipack.time_retrieval.TimeRetrival;
+import com.gachipack.time_retrieval.TimeRetrieval;
 import com.gachipack.time_retrieval.registry.ModBlockEntities;
+import com.gachipack.time_retrieval.registry.ModBlocks;
 import com.gachipack.time_retrieval.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +11,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 public class DoorControllerBlockEntity extends BlockEntity {
     public static final int ALL_KEYS_MASK = 0b1111;
@@ -35,6 +40,33 @@ public class DoorControllerBlockEntity extends BlockEntity {
 
     public int getInsertedCount() {
         return Integer.bitCount(this.insertedMask & ALL_KEYS_MASK);
+    }
+
+    public boolean isOpen() {
+        return (this.insertedMask & ALL_KEYS_MASK) == ALL_KEYS_MASK;
+    }
+
+    public boolean validateStructure() {
+        if (this.level == null) {
+            return true;
+        }
+        BlockState state = getBlockState();
+        Direction facing = state.hasProperty(DoorControllerBlock.FACING)
+                ? state.getValue(DoorControllerBlock.FACING)
+                : Direction.SOUTH;
+        Direction right = facing.getClockWise();
+        for (int w = -DoorControllerBlock.HALF_WIDTH; w <= DoorControllerBlock.HALF_WIDTH; w++) {
+            for (int h = 0; h < DoorControllerBlock.HEIGHT; h++) {
+                if (w == 0 && h == 0) {
+                    continue;
+                }
+                BlockPos pos = this.worldPosition.relative(right, w).above(h);
+                if (!this.level.getBlockState(pos).is(ModBlocks.DOOR_PART.get())) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     public void handleInteract(ServerPlayer player, ItemStack held) {
@@ -61,11 +93,14 @@ public class DoorControllerBlockEntity extends BlockEntity {
         int count = getInsertedCount();
 
         BlockState current = getBlockState();
-        if (current.hasProperty(DoorControllerBlock.STAGE)) {
-            serverLevel.setBlock(
-                    this.worldPosition, current.setValue(DoorControllerBlock.STAGE, count), Block.UPDATE_ALL);
+        BlockState updated = current.hasProperty(DoorControllerBlock.STAGE)
+                ? current.setValue(DoorControllerBlock.STAGE, count)
+                : current;
+        if (updated != current) {
+            serverLevel.setBlock(this.worldPosition, updated, Block.UPDATE_ALL);
         }
         setChanged();
+        serverLevel.sendBlockUpdated(this.worldPosition, current, updated, Block.UPDATE_ALL);
 
         serverLevel.playSound(
                 null, this.worldPosition, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.85F + count * 0.1F);
@@ -77,11 +112,11 @@ public class DoorControllerBlockEntity extends BlockEntity {
                 0.9F,
                 1.0F + count * 0.1F);
 
-        if ((this.insertedMask & ALL_KEYS_MASK) == ALL_KEYS_MASK) {
-            Direction facing = current.hasProperty(DoorControllerBlock.FACING)
-                    ? current.getValue(DoorControllerBlock.FACING)
+        if (isOpen()) {
+            Direction facing = updated.hasProperty(DoorControllerBlock.FACING)
+                    ? updated.getValue(DoorControllerBlock.FACING)
                     : Direction.SOUTH;
-            TimeRetrival.controller().triggerVictory(serverLevel, this.worldPosition, facing);
+            TimeRetrieval.controller().triggerVictory(serverLevel, this.worldPosition, facing);
         } else {
             player.sendSystemMessage(Component.translatable(
                     "message.time_retrieval.door_key_inserted", held.getHoverName(), count, missingKeysSummary()));
@@ -119,5 +154,17 @@ public class DoorControllerBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         this.insertedMask = tag.getInt("InsertedMask") & ALL_KEYS_MASK;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

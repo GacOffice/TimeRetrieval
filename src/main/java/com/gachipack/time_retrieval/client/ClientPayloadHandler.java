@@ -9,4 +9,8 @@ public final class ClientPayloadHandler {
     public static void handleOpenSettings(OpenSettingsPayload payload) {
         Minecraft.getInstance().setScreen(new LobbySettingsScreen(payload));
     }
+
+    public static void handleFirstLoopLore() {
+        Minecraft.getInstance().setScreen(new FirstLoopLoreScreen());
+    }
 }
