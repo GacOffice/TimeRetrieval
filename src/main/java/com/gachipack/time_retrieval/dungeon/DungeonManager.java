@@ -617,33 +617,8 @@ public final class DungeonManager {
         }
         placeRandomLootChest(level, o.offset(-3, 1, -3), Direction.SOUTH, loot);
 
-        // Cleanly enclosed 3-wide descending staircase to crypt (y=0 down to y=-7, heading north)
-        for (int i = 0; i < 7; i++) {
-            int sy = -i;
-            int sz = -2 - i;
-            for (int x = -2; x <= 2; x++) {
-                if (Math.abs(x) == 2) {
-                    // Solid stairwell side walls
-                    for (int h = -1; h <= 4; h++) {
-                        set(level, o.offset(x, sy + h, sz), Blocks.NETHER_BRICKS);
-                    }
-                } else {
-                    BlockPos step = o.offset(x, sy, sz);
-                    set(level, step.below(), Blocks.NETHER_BRICKS);
-                    level.setBlock(
-                            step,
-                            Blocks.NETHER_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH),
-                            Block.UPDATE_ALL);
-                    for (int h = 1; h <= 3; h++) {
-                        set(level, step.above(h), Blocks.AIR);
-                    }
-                    set(level, step.above(4), Blocks.NETHER_BRICKS);
-                }
-            }
-        }
-
-        // Main subterranean ossuary hall (centered at o.offset(0, -7, -14), radius 8)
-        BlockPos hall = o.offset(0, -7, -14);
+        // Main subterranean ossuary hall (south wall at o.z=-8, floor opens at o.z=-9)
+        BlockPos hall = o.offset(0, -7, -16);
         hollowRect(
                 level,
                 hall,
@@ -656,14 +631,7 @@ public final class DungeonManager {
                 Blocks.NETHER_BRICKS,
                 Blocks.POLISHED_BASALT,
                 Blocks.RED_NETHER_BRICKS);
-        // Re-open staircase entry into hall
-        for (int x = -1; x <= 1; x++) {
-            for (int z = 5; z <= 8; z++) {
-                for (int h = 1; h <= 5; h++) {
-                    set(level, hall.offset(x, h, z), Blocks.AIR);
-                }
-            }
-        }
+
         // Magma channels & soul campfires
         for (int z = -5; z <= 5; z++) {
             set(level, hall.offset(-4, 0, z), Blocks.MAGMA_BLOCK);
@@ -685,6 +653,34 @@ public final class DungeonManager {
         set(level, ped, Blocks.CRYING_OBSIDIAN);
         placeVaultChest(
                 level, ped.above(), Direction.SOUTH, ModItems.GRINCH_LURE.get().getDefaultInstance(), loot);
+
+        // Build staircase AFTER both rooms so hollowRect cannot overwrite steps
+        for (int i = 0; i < 7; i++) {
+            int sy = -i;
+            int sz = -2 - i;
+            boolean insideGatehouse = sz >= -4;
+            int wallTop = insideGatehouse ? 1 : sy + 5;
+            for (int x = -2; x <= 2; x++) {
+                if (Math.abs(x) == 2) {
+                    for (int h = sy - 1; h <= wallTop; h++) {
+                        set(level, o.offset(x, h, sz), Blocks.NETHER_BRICKS);
+                    }
+                } else {
+                    BlockPos step = o.offset(x, sy, sz);
+                    set(level, step.below(), Blocks.NETHER_BRICKS);
+                    level.setBlock(
+                            step,
+                            Blocks.NETHER_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH),
+                            Block.UPDATE_ALL);
+                    for (int h = 1; h <= 4; h++) {
+                        set(level, step.above(h), Blocks.AIR);
+                    }
+                    if (!insideGatehouse) {
+                        set(level, step.above(5), Blocks.NETHER_BRICKS);
+                    }
+                }
+            }
+        }
 
         spawnArmoredGuard(
                 level,
