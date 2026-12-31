@@ -1,6 +1,7 @@
 package com.gachipack.time_retrieval.registry;
 
 import com.gachipack.time_retrieval.TimeRetrieval;
+import com.gachipack.time_retrieval.entity.GiftBombProjectile;
 import com.gachipack.time_retrieval.entity.GrinchBossEntity;
 import com.gachipack.time_retrieval.entity.LoopNpcEntity;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +27,14 @@ public final class ModEntities {
                     .sized(0.85F, 2.3F)
                     .clientTrackingRange(12)
                     .build("grinch_boss"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<GiftBombProjectile>> GIFT_BOMB = ENTITIES.register(
+            "gift_bomb",
+            () -> EntityType.Builder.<GiftBombProjectile>of(GiftBombProjectile::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F)
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build("gift_bomb"));
 
     private ModEntities() {}
 }

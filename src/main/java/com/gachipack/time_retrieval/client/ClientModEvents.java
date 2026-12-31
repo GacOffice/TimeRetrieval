@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.component.DataComponents;
@@ -111,9 +112,15 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
+    static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(GrinchBossModel.LAYER_LOCATION, GrinchBossModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.LOOP_NPC.get(), LoopNpcRenderer::new);
         event.registerEntityRenderer(ModEntities.GRINCH_BOSS.get(), GrinchBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.GIFT_BOMB.get(), ThrownItemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DOOR_CONTROLLER.get(), DoorMultiblockRenderer::new);
     }
 }

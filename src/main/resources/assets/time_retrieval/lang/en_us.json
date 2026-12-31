@@ -111,6 +111,7 @@
   "message.time_retrieval.dungeon_unvisited": "Unvisited",
   "message.time_retrieval.dungeon_discovered": "%s stepped past the frozen veil of %s — an echo of Christmas lingers within!",
   "message.time_retrieval.grinch_already_active": "The Grinch is already summoned nearby!",
+  "message.time_retrieval.grinch_no_safe_spot": "No safe spot found to summon the Grinch.",
   "message.time_retrieval.grinch_summoned_lure": "%s tolled the cursed bell! Frost turns sour — The Grinch has arrived!",
   "message.time_retrieval.grinch_summoned_altar": "%s awakened the Cursed Grinch Altar! Laughter curdles in the dark — The Grinch approaches!",
   "message.time_retrieval.grinch_altar_hint": "Offer a Stolen Ornament (or 4 Emeralds) to summon The Grinch.",

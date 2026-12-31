@@ -27,7 +27,8 @@ public final class ModItems {
     public static final DeferredItem<Item> STAR_KEY = ITEMS.registerSimpleItem(
             "star_key", new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
     public static final DeferredItem<Item> GRINCH_VICTORY_KEY = ITEMS.registerSimpleItem(
-            "grinch_victory_key", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+            "grinch_victory_key",
+            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 
     public static final DeferredItem<Item> DUNGEON_COMPASS = ITEMS.register(
             "dungeon_compass",

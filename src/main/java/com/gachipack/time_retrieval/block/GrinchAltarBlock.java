@@ -45,7 +45,7 @@ public class GrinchAltarBlock extends Block {
                 sp.sendSystemMessage(Component.translatable("message.time_retrieval.grinch_altar_hint"));
                 return ItemInteractionResult.SUCCESS;
             }
-            if (GrinchBossEntity.isGrinchNearby(serverLevel, pos, 64.0)) {
+            if (GrinchBossEntity.isGrinchNearby(serverLevel)) {
                 sp.sendSystemMessage(Component.translatable("message.time_retrieval.grinch_already_active"));
                 return ItemInteractionResult.FAIL;
             }
